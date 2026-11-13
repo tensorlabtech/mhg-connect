@@ -3,7 +3,14 @@ import "server-only";
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { profiles, qrCardDesigns, qrCodes, scanEvents } from "@/db/schema";
+import {
+  profiles,
+  qrActivationCodes,
+  qrCardDesigns,
+  qrCodes,
+  scanEvents,
+} from "@/db/schema";
+import { activationAttemptsLeft } from "@/features/qr/activation-code";
 import {
   toClientQrCardDesign,
   type QrCardDesign,
@@ -18,6 +25,33 @@ export async function getQrByToken(publicToken: string) {
     .limit(1);
 
   return result ?? null;
+}
+
+/**
+ * Trạng thái mã kích hoạt để hiển thị: có bắt buộc không, đang tạm khoá tới khi nào,
+ * còn mấy lần thử. Không bao giờ trả về bản băm.
+ */
+export async function getQrActivationState(qrCodeId: string) {
+  const [row] = await db
+    .select({
+      failedAttempts: qrActivationCodes.failedAttempts,
+      lockedUntil: qrActivationCodes.lockedUntil,
+    })
+    .from(qrActivationCodes)
+    .where(eq(qrActivationCodes.qrCodeId, qrCodeId))
+    .limit(1);
+  if (!row) return null;
+  const now = Date.now();
+  const lockedUntil =
+    row.lockedUntil && row.lockedUntil.getTime() > now ? row.lockedUntil : null;
+  return {
+    attemptsLeft: activationAttemptsLeft(row.failedAttempts),
+    failedAttempts: row.failedAttempts,
+    lockedMinutes: lockedUntil
+      ? Math.max(1, Math.ceil((lockedUntil.getTime() - now) / 60_000))
+      : 0,
+    lockedUntil,
+  };
 }
 
 export async function getOwnedProfiles(ownerId: string) {

@@ -1,7 +1,9 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Clock } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ProductSurface } from "@/components/product/product-page";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { claimQrAction } from "@/features/qr/claim-qr";
 import { createPublicQrSvg } from "@/features/qr/create-public-qr-svg";
@@ -15,18 +17,29 @@ type OwnedProfile = {
   profileLabel: string | null;
 };
 
+type ActivationState = {
+  attemptsLeft: number;
+  lockedMinutes: number;
+} | null;
+
 export async function QrActivationClaim({
+  activation = null,
   email,
   error,
   profiles,
   token,
 }: {
+  activation?: ActivationState;
   email: string;
   error: string | null;
   profiles: OwnedProfile[];
   token: string;
 }) {
   const svg = await createPublicQrSvg(token);
+  const lockedMinutes = activation?.lockedMinutes ?? 0;
+  const message = lockedMinutes
+    ? null
+    : getClaimErrorMessage(error, activation);
 
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-5xl min-w-0 content-center gap-10 overflow-x-clip px-4 py-12 sm:px-8 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-20 lg:py-16">
@@ -53,14 +66,50 @@ export async function QrActivationClaim({
               <strong className="font-medium text-foreground">{email}</strong>
             </p>
           </div>
-          {error ? (
+          {lockedMinutes ? (
+            <Alert className="mt-6" variant="destructive">
+              <Clock />
+              <AlertDescription>
+                Mã kích hoạt đã bị nhập sai nhiều lần nên đang tạm khoá. Vui
+                lòng thử lại sau khoảng {formatWait(lockedMinutes)}.
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {message ? (
             <Alert className="mt-6" variant="destructive">
               <AlertCircle />
-              <AlertDescription>{getClaimErrorMessage(error)}</AlertDescription>
+              <AlertDescription>{message}</AlertDescription>
             </Alert>
           ) : null}
           <form action={claimQrAction} className="mt-6 grid gap-4">
             <input name="token" type="hidden" value={token} />
+            {activation ? (
+              <div className="grid gap-2">
+                <Label htmlFor="activation-code">Mã kích hoạt</Label>
+                <Input
+                  aria-describedby="activation-code-hint"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  className="font-mono tracking-[0.18em] uppercase placeholder:tracking-normal placeholder:normal-case"
+                  disabled={Boolean(lockedMinutes)}
+                  id="activation-code"
+                  inputMode="text"
+                  maxLength={16}
+                  name="activationCode"
+                  placeholder="Ví dụ ABCD-2345"
+                  required
+                  spellCheck={false}
+                />
+                <p
+                  className="text-xs leading-5 text-muted-foreground"
+                  id="activation-code-hint"
+                >
+                  Mã gồm 8 ký tự, in bên trong bao bì sản phẩm. Chỉ người có mã
+                  này mới kích hoạt được sticker.
+                </p>
+              </div>
+            ) : null}
             {profiles.length ? (
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-foreground">
@@ -100,7 +149,7 @@ export async function QrActivationClaim({
                 </p>
               </>
             )}
-            <QrClaimSubmitButton />
+            <QrClaimSubmitButton disabled={Boolean(lockedMinutes)} />
           </form>
         </ProductSurface>
       </section>
@@ -108,7 +157,26 @@ export async function QrActivationClaim({
   );
 }
 
-function getClaimErrorMessage(error: string) {
+function formatWait(minutes: number) {
+  if (minutes < 60) return `${minutes} phút`;
+  const hours = Math.ceil(minutes / 60);
+  return `${hours} giờ`;
+}
+
+function getClaimErrorMessage(error: string | null, activation: ActivationState) {
+  if (!error) return null;
+  if (error === "code-invalid") {
+    return `Mã kích hoạt không đúng. Hãy kiểm tra lại mã in trong bao bì. Còn ${activation?.attemptsLeft ?? 0} lần thử trước khi tạm khoá.`;
+  }
+  if (error === "code-format") {
+    return "Mã kích hoạt gồm 8 ký tự (chữ in hoa và số) in trong bao bì. Hãy nhập đủ mã.";
+  }
+  if (error === "code-locked") {
+    return "Mã kích hoạt đã bị nhập sai nhiều lần nên đang tạm khoá. Vui lòng thử lại sau.";
+  }
+  if (error === "code-unavailable") {
+    return "Chưa thể kiểm tra mã kích hoạt lúc này. Vui lòng liên hệ MHG để được hỗ trợ.";
+  }
   if (error === "claim-conflict") {
     return "Mã vừa được một tài khoản khác kích hoạt. Hãy tải lại trang.";
   }

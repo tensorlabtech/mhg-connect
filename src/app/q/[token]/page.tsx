@@ -11,6 +11,7 @@ import { QrActivationAuth } from "@/features/qr/qr-activation-auth";
 import { QrActivationClaim } from "@/features/qr/qr-activation-claim";
 import {
   getOwnedProfiles,
+  getQrActivationState,
   getQrByToken,
   recordScan,
 } from "@/features/qr/qr-data";
@@ -151,8 +152,11 @@ export default async function QrPage({
   const session = await getSession();
 
   if (result.qr.status === "available") {
+    const activation = await getQrActivationState(result.qr.id);
     if (!session) {
-      return <QrActivationAuth token={token} />;
+      return (
+        <QrActivationAuth requiresCode={Boolean(activation)} token={token} />
+      );
     }
 
     const ownedProfiles = await getOwnedProfiles(session.user.id);
@@ -160,6 +164,7 @@ export default async function QrPage({
 
     return (
       <QrActivationClaim
+        activation={activation}
         email={session.user.email}
         error={error}
         profiles={ownedProfiles}

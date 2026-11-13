@@ -44,6 +44,8 @@ export default async function AdminPage({
       item.ownerEmail?.toLowerCase().includes(search),
   );
   const scans = allItems.reduce((total, item) => total + item.scanCount, 0);
+  // Mỗi lô sticker có thể thêm hàng trăm mã: chỉ vẽ 200 mã gần nhất, phần còn lại tìm theo token/email.
+  const visibleItems = items.slice(0, 200);
 
   return (
     <>
@@ -64,6 +66,9 @@ export default async function AdminPage({
                 </p>
                 <div className="mt-6 grid gap-2">
                   <AdminQrCreateDialog />
+                  <Button asChild variant="secondary">
+                    <Link href="/admin/batches">Lô mã QR in sticker</Link>
+                  </Button>
                   <Button asChild variant="secondary">
                     <Link href="/admin/enterprises">
                       Nhận diện doanh nghiệp
@@ -121,7 +126,16 @@ export default async function AdminPage({
             </form>
             <div className="mt-6">
               {items.length ? (
-                <AdminQrList items={items} />
+                <>
+                  <AdminQrList items={visibleItems} />
+                  {items.length > visibleItems.length ? (
+                    <p className="mt-4 text-sm text-muted-foreground">
+                      Đang hiện {visibleItems.length} mã cập nhật gần nhất trên
+                      tổng {items.length}. Dùng ô tìm kiếm, hoặc mở trang Lô mã
+                      QR để xem theo từng lô.
+                    </p>
+                  ) : null}
+                </>
               ) : (
                 <div className="py-16 text-center">
                   <p className="font-heading text-3xl">Không có mã phù hợp</p>

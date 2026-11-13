@@ -3,7 +3,7 @@ import "server-only";
 import { count, desc, eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { profiles, qrCodes, scanEvents, user } from "@/db/schema";
+import { profiles, qrBatches, qrCodes, scanEvents, user } from "@/db/schema";
 
 export async function getAdminQrList() {
   return db
@@ -33,12 +33,16 @@ export async function getAdminQrList() {
       createdAt: qrCodes.createdAt,
       activatedAt: qrCodes.activatedAt,
       version: qrCodes.version,
+      batchId: qrCodes.batchId,
+      batchName: qrBatches.name,
+      batchSerial: qrCodes.batchSerial,
     })
     .from(qrCodes)
     .leftJoin(user, eq(qrCodes.ownerId, user.id))
+    .leftJoin(qrBatches, eq(qrCodes.batchId, qrBatches.id))
     .leftJoin(profiles, eq(qrCodes.activeProfileId, profiles.id))
     .leftJoin(scanEvents, eq(qrCodes.id, scanEvents.qrCodeId))
-    .groupBy(qrCodes.id, user.id, profiles.id)
+    .groupBy(qrCodes.id, user.id, profiles.id, qrBatches.id)
     .orderBy(desc(qrCodes.updatedAt));
 }
 

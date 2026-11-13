@@ -2,11 +2,14 @@ import QRCode from "qrcode";
 
 import { runtimeEnv } from "@/lib/runtime-env";
 
-export async function createPublicQrSvg(token: string) {
+/** Đường link nằm trong mã QR của một token. */
+export function getPublicQrUrl(token: string) {
   const baseUrl = runtimeEnv.authUrl ?? "http://localhost:3000";
-  const publicUrl = new URL(`/q/${encodeURIComponent(token)}`, baseUrl);
+  return new URL(`/q/${encodeURIComponent(token)}`, baseUrl).toString();
+}
 
-  return QRCode.toString(publicUrl.toString(), {
+export async function createPublicQrSvg(token: string) {
+  return QRCode.toString(getPublicQrUrl(token), {
     color: { dark: "#0a0a0a", light: "#ffffff" },
     errorCorrectionLevel: "H",
     margin: 4,

@@ -119,11 +119,35 @@ export const profiles = pgTable(
   ],
 );
 
+/**
+ * Lô mã QR in sticker: admin tạo nhiều mã một lần, mỗi mã một token ngẫu nhiên riêng.
+ */
+export const qrBatches = pgTable(
+  "qr_batches",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    quantity: integer("quantity").notNull(),
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    createdAt: productTimestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("qr_batches_created_at_idx").on(table.createdAt),
+    check("qr_batches_quantity_check", sql`${table.quantity} > 0`),
+  ],
+);
+
 export const qrCodes = pgTable(
   "qr_codes",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     publicToken: text("public_token").notNull().unique(),
+    batchId: uuid("batch_id").references(() => qrBatches.id, {
+      onDelete: "restrict",
+    }),
+    batchSerial: integer("batch_serial"),
     status: text("status").$type<QrStatus>().default("available").notNull(),
     ownerId: text("owner_id").references(() => user.id, {
       onDelete: "restrict",
@@ -181,6 +205,12 @@ export const qrCodes = pgTable(
       )`,
     ),
     check("qr_codes_version_check", sql`${table.version} > 0`),
+    unique("qr_codes_batch_serial_unique").on(table.batchId, table.batchSerial),
+    check(
+      "qr_codes_batch_check",
+      sql`(${table.batchId} is null and ${table.batchSerial} is null)
+        or (${table.batchId} is not null and ${table.batchSerial} > 0)`,
+    ),
     check(
       "qr_codes_card_position_check",
       sql`${table.cardPosition} in ('left', 'right', 'top', 'bottom')`,
@@ -259,6 +289,31 @@ export const qrCardDesigns = pgTable(
     check(
       "qr_card_designs_text_color_check",
       sql`${table.textColor} is null or ${table.textColor} ~ '^#[0-9a-f]{6}$'`,
+    ),
+  ],
+);
+
+/**
+ * Mã kích hoạt in trong bao bì của từng mã QR. Tách bảng riêng để mọi truy vấn đọc `qr_codes`
+ * sẵn có không bao giờ kéo theo bản băm. Chỉ lưu bản băm (scrypt + khoá máy chủ), không lưu mã gốc.
+ * Mã QR có dòng ở đây thì bắt buộc nhập đúng mã mới kích hoạt được.
+ */
+export const qrActivationCodes = pgTable(
+  "qr_activation_codes",
+  {
+    qrCodeId: uuid("qr_code_id")
+      .primaryKey()
+      .references(() => qrCodes.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    failedAttempts: integer("failed_attempts").default(0).notNull(),
+    lockedUntil: productTimestamp("locked_until"),
+    createdAt: productTimestamp("created_at").defaultNow().notNull(),
+    updatedAt: productTimestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      "qr_activation_codes_failed_attempts_check",
+      sql`${table.failedAttempts} >= 0`,
     ),
   ],
 );

@@ -3,7 +3,13 @@ import { AuthTabs } from "@/features/auth/auth-tabs";
 import { createPublicQrSvg } from "@/features/qr/create-public-qr-svg";
 import { QrVisualCard } from "@/features/qr/qr-visual-card";
 
-export async function QrActivationAuth({ token }: { token: string }) {
+export async function QrActivationAuth({
+  requiresCode = false,
+  token,
+}: {
+  requiresCode?: boolean;
+  token: string;
+}) {
   const svg = await createPublicQrSvg(token);
 
   return (
@@ -23,11 +29,17 @@ export async function QrActivationAuth({ token }: { token: string }) {
           Đăng nhập để nhận quyền quản lý mã này. Sau đó, bạn có thể chọn hồ sơ
           khách sẽ thấy khi quét.
         </p>
+        {requiresCode ? (
+          <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
+            Hãy chuẩn bị mã kích hoạt in bên trong bao bì sản phẩm. Bạn sẽ nhập
+            mã này ở bước tiếp theo.
+          </p>
+        ) : null}
         <ProductSurface
           className="mt-8 min-w-0 p-5 sm:p-6"
           aria-label="Xác thực tài khoản"
         >
-          <AuthTabs returnTo={`/q/${token}`} />
+          <AuthTabs returnTo={`/q/${encodeURIComponent(token)}`} />
         </ProductSurface>
       </section>
     </main>

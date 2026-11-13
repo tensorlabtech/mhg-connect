@@ -15,10 +15,11 @@ import {
 import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
 import { AdminQrActions } from "@/features/admin/admin-qr-actions";
+import { AdminQrActivationActions } from "@/features/admin/admin-qr-activation-actions";
 import { getAdminQrDetail } from "@/features/admin/admin-data";
 import { AdminQrPreviewDialog } from "@/features/admin/admin-qr-preview-dialog";
 import { createPublicQrSvg } from "@/features/qr/create-public-qr-svg";
-import { getQrCardDesigns } from "@/features/qr/qr-data";
+import { getQrActivationState, getQrCardDesigns } from "@/features/qr/qr-data";
 import { getEnterpriseBrand } from "@/features/enterprise/enterprise-data";
 import { requireAdmin } from "@/lib/session";
 
@@ -45,6 +46,7 @@ export default async function AdminQrDetailPage({
   const hasTransitionError = query.error === "invalid-transition";
   const svg = await createPublicQrSvg(qr.publicToken);
   const designs = (await getQrCardDesigns([qr.id])).get(qr.id) ?? [];
+  const activation = await getQrActivationState(qr.id);
   const rows = [
     { label: "Ngày tạo", value: dateFormatter.format(qr.createdAt) },
     {
@@ -56,6 +58,19 @@ export default async function AdminQrDetailPage({
     { label: "Chủ sở hữu", value: qr.ownerEmail ?? "Chưa có" },
     { label: "Hồ sơ đang dùng", value: qr.profileName ?? "Chưa liên kết" },
     { label: "Lượt quét", value: String(qr.scanCount) },
+    ...(qr.batchId
+      ? [{ label: "Lô", value: `${qr.batchName} · số ${qr.batchSerial}` }]
+      : []),
+    {
+      label: "Mã kích hoạt",
+      value: !activation
+        ? "Không yêu cầu"
+        : activation.lockedUntil
+          ? `Bắt buộc · đang tạm khoá đến ${dateFormatter.format(activation.lockedUntil)}`
+          : activation.failedAttempts
+            ? `Bắt buộc · đã nhập sai ${activation.failedAttempts} lần`
+            : "Bắt buộc",
+    },
   ];
 
   return (
@@ -147,7 +162,9 @@ export default async function AdminQrDetailPage({
           ) : null}
           {updated ? (
             <p className="mt-6 text-sm text-success" role="status">
-              Đã cập nhật trạng thái mã QR.
+              {updated === "activation-unlock"
+                ? "Đã mở khoá nhập mã kích hoạt."
+                : "Đã cập nhật trạng thái mã QR."}
             </p>
           ) : null}
           {hasTransitionError ? (
@@ -170,6 +187,19 @@ export default async function AdminQrDetailPage({
               </dl>
             </ProductSurface>
           </section>
+          {activation ? (
+            <section className="mt-10">
+              <ProductSectionHeading title="Mã kích hoạt" />
+              <ProductSurface>
+                <AdminQrActivationActions
+                  available={qr.status === "available"}
+                  failedAttempts={activation.failedAttempts}
+                  id={qr.id}
+                  token={qr.publicToken}
+                />
+              </ProductSurface>
+            </section>
+          ) : null}
           <section className="mt-10">
             <ProductSectionHeading title="Vận hành mã QR" />
             <ProductSurface>
