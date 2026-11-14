@@ -20,6 +20,17 @@ export const runtimeEnv = {
   authBranchUrl: resolvePreviewBranchUrl(runtime),
   /** Khoá riêng để băm mã kích hoạt QR; bỏ trống thì dẫn xuất từ BETTER_AUTH_SECRET. */
   qrActivationPepper: runtime["QR_ACTIVATION_PEPPER"],
+  /** Hệ thống đơn hàng và thanh toán sẵn có của MaiHoa Group; bỏ trống thì đơn chờ admin báo giá. */
+  mhgShopApiUrl: runtime["MHG_SHOP_API_URL"],
+  mhgShopSlugRetail: runtime["MHG_SHOP_SLUG_RETAIL"],
+  mhgShopSlugOwn: runtime["MHG_SHOP_SLUG_OWN"],
+  mhgShopSlugTeam: runtime["MHG_SHOP_SLUG_TEAM"],
+  mhgShopSize: runtime["MHG_SHOP_SIZE"],
+  sellerName: runtime["SELLER_NAME"],
+  sellerTaxCode: runtime["SELLER_TAX_CODE"],
+  sellerAddress: runtime["SELLER_ADDRESS"],
+  sellerHotline: runtime["SELLER_HOTLINE"],
+  sellerEmail: runtime["SELLER_EMAIL"],
   b2ApplicationKey: runtime["B2_APPLICATION_KEY"],
   b2BucketName: runtime["B2_BUCKET_NAME"],
   b2KeyId: runtime["B2_KEY_ID"],

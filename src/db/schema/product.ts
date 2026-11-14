@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   foreignKey,
@@ -406,6 +407,128 @@ export const qrClaimRateLimits = pgTable(
     primaryKey({ columns: [table.userId, table.bucketStart] }),
     index("qr_claim_rate_limits_bucket_start_idx").on(table.bucketStart),
     check("qr_claim_rate_limits_attempts_check", sql`${table.attempts} > 0`),
+  ],
+);
+
+export const cardOrderKinds = ["retail", "own", "team"] as const;
+export const cardOrderStatuses = [
+  "quote",
+  "awaiting-payment",
+  "deposit-paid",
+  "paid",
+  "printing",
+  "shipped",
+  "cancelled",
+] as const;
+export type CardOrderKind = (typeof cardOrderKinds)[number];
+export type CardOrderStatus = (typeof cardOrderStatuses)[number];
+
+/** Thông tin chuyển khoản do hệ thống đơn hàng của MaiHoa Group trả về, để hiện lại cho khách. */
+export type CardOrderPaymentInfo = {
+  bankAccount: string;
+  bankAccountName: string;
+  bankName: string;
+  checkoutUrl: string | null;
+  mode: "demo" | "sandbox" | "live";
+  qr: string;
+  transferContent: string;
+};
+
+/**
+ * Đơn đặt thẻ. "retail": thẻ lẻ in sẵn theo mẫu; "own": in thẻ của chính khách (dùng mã QR họ đã có);
+ * "team": in theo thiết kế riêng cho nhiều người, mỗi tấm một mã QR. Tiền tính bằng đồng (VND).
+ * `payment_token` là khoá tra cứu thanh toán, không bao giờ gửi về trình duyệt.
+ */
+export const cardOrders = pgTable(
+  "card_orders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    code: text("code").notNull().unique(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    kind: text("kind").$type<CardOrderKind>().notNull(),
+    quantity: integer("quantity").notNull(),
+    qrCodeId: uuid("qr_code_id").references(() => qrCodes.id, {
+      onDelete: "set null",
+    }),
+    presetId: text("preset_id"),
+    recipientName: text("recipient_name").notNull(),
+    recipientPhone: text("recipient_phone").notNull(),
+    recipientAddress: text("recipient_address").notNull(),
+    note: text("note"),
+    total: bigint("total", { mode: "number" }),
+    depositPercent: integer("deposit_percent").notNull(),
+    amountPaid: bigint("amount_paid", { mode: "number" }).default(0).notNull(),
+    status: text("status").$type<CardOrderStatus>().default("quote").notNull(),
+    paymentCode: text("payment_code"),
+    paymentToken: text("payment_token"),
+    paymentInfo: jsonb("payment_info").$type<CardOrderPaymentInfo>(),
+    consentText: text("consent_text").notNull(),
+    consentAt: productTimestamp("consent_at").notNull(),
+    version: integer("version").default(1).notNull(),
+    createdAt: productTimestamp("created_at").defaultNow().notNull(),
+    updatedAt: productTimestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("card_orders_user_created_idx").on(table.userId, table.createdAt),
+    index("card_orders_status_created_idx").on(table.status, table.createdAt),
+    check(
+      "card_orders_kind_check",
+      sql`${table.kind} in ('retail', 'own', 'team')`,
+    ),
+    check(
+      "card_orders_status_check",
+      sql`${table.status} in ('quote', 'awaiting-payment', 'deposit-paid', 'paid', 'printing', 'shipped', 'cancelled')`,
+    ),
+    // Thẻ tự thiết kế ("own", "team") tối thiểu 6 tấm; thẻ lẻ từ 1 tấm.
+    check(
+      "card_orders_quantity_check",
+      sql`${table.quantity} between 1 and 5000 and (${table.kind} = 'retail' or ${table.quantity} >= 6)`,
+    ),
+    check(
+      "card_orders_money_check",
+      sql`${table.depositPercent} between 1 and 100 and ${table.amountPaid} >= 0 and (${table.total} is null or ${table.total} >= 0)`,
+    ),
+    check("card_orders_version_check", sql`${table.version} > 0`),
+  ],
+);
+
+/** Nhật ký đơn: ai làm gì, lúc nào, bao nhiêu tiền. Chỉ thêm, không sửa. */
+export const cardOrderEvents = pgTable(
+  "card_order_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => cardOrders.id, { onDelete: "cascade" }),
+    actorId: text("actor_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    action: text("action").notNull(),
+    amount: bigint("amount", { mode: "number" }),
+    createdAt: productTimestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("card_order_events_order_idx").on(table.orderId, table.createdAt),
+  ],
+);
+
+/** Lần người dùng bấm đồng ý điều khoản và chính sách khi tạo tài khoản. */
+export const userConsents = pgTable(
+  "user_consents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    policyDate: text("policy_date").notNull(),
+    createdAt: productTimestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("user_consents_user_idx").on(table.userId),
+    check("user_consents_kind_check", sql`${table.kind} in ('register')`),
   ],
 );
 

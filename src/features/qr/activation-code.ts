@@ -34,6 +34,11 @@ const activationCodePattern = new RegExp(
   `^[${CODE_ALPHABET}]{${ACTIVATION_CODE_LENGTH}}$`,
 );
 
+/** Chuỗi ngẫu nhiên dễ đọc (CSPRNG), dùng cho token, mã kích hoạt và mã đơn hàng. */
+export function randomReadableCode(length: number) {
+  return randomString(length);
+}
+
 function randomString(length: number) {
   let value = "";
   for (let index = 0; index < length; index += 1) {

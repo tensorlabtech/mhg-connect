@@ -9,6 +9,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { recordRegistrationConsentAction } from "@/features/policies/consent-actions";
+import { REGISTER_CONSENT_LABEL } from "@/features/policies/policy-content";
 import { authClient } from "@/lib/auth-client";
 
 export function AuthForm({
@@ -44,6 +46,13 @@ export function AuthForm({
         setPending(false);
         return;
       }
+      if (formData.get("consent") !== "on") {
+        setError(
+          "Hãy đọc và đánh dấu đồng ý với điều khoản và chính sách bảo mật.",
+        );
+        setPending(false);
+        return;
+      }
     }
 
     try {
@@ -66,6 +75,10 @@ export function AuthForm({
         return;
       }
 
+      if (mode === "register") {
+        // Lưu lại việc đã đồng ý; lỗi ở bước này không chặn người dùng vào tài khoản.
+        await recordRegistrationConsentAction().catch(() => undefined);
+      }
       router.replace(returnTo);
       return;
     } catch {
@@ -164,6 +177,27 @@ export function AuthForm({
             </button>
           </div>
         </div>
+      ) : null}
+      {mode === "register" ? (
+        <label className="flex items-start gap-3 text-sm leading-6">
+          <input
+            className="mt-1 size-4 shrink-0 accent-current"
+            id={`${idPrefix}-consent`}
+            name="consent"
+            required
+            type="checkbox"
+          />
+          <span>
+            {REGISTER_CONSENT_LABEL}{" "}
+            <Link
+              className="font-medium underline underline-offset-4"
+              href="/chinh-sach"
+              target="_blank"
+            >
+              Xem nội dung
+            </Link>
+          </span>
+        </label>
       ) : null}
       <Button
         className="mt-2 w-full"

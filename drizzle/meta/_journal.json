@@ -134,6 +134,13 @@
       "when": 1794583199183,
       "tag": "0018_qr_batches_activation_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794617219530,
+      "tag": "0019_card_orders_policies",
+      "breakpoints": true
     }
   ]
 }

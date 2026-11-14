@@ -70,6 +70,9 @@ export default async function AdminPage({
                     <Link href="/admin/batches">Lô mã QR in sticker</Link>
                   </Button>
                   <Button asChild variant="secondary">
+                    <Link href="/admin/orders">Đơn đặt thẻ</Link>
+                  </Button>
+                  <Button asChild variant="secondary">
                     <Link href="/admin/enterprises">
                       Nhận diện doanh nghiệp
                     </Link>
