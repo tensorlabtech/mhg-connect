@@ -50,7 +50,7 @@ export async function generateMetadata({
 
   if (!result || result.qr.status !== "active" || !document) {
     return {
-      description: "Trạng thái mã QR trên MHG Connect.",
+      description: "Trạng thái mã QR trên Danh Thiết.",
       robots: { follow: false, index: false },
       title: "Mã QR",
     };
@@ -62,8 +62,8 @@ export async function generateMetadata({
     profile.visibleFields.company ? profile.company : null,
   ].filter(Boolean);
   const description = details.length
-    ? `${details.join(" · ")} — Hồ sơ số trên MHG Connect.`
-    : `Hồ sơ số của ${profile.name} trên MHG Connect.`;
+    ? `${details.join(" · ")} — Hồ sơ số trên Danh Thiết.`
+    : `Hồ sơ số của ${profile.name} trên Danh Thiết.`;
 
   return {
     alternates: { canonical: `/q/${encodeURIComponent(token)}` },
@@ -72,14 +72,14 @@ export async function generateMetadata({
       description,
       images: [
         {
-          alt: "MHG Connect — Kết nối sản phẩm với con người",
+          alt: "Danh Thiết — Kết nối sản phẩm với con người",
           height: 630,
           url: "/og-image.png",
           width: 1200,
         },
       ],
       locale: "vi_VN",
-      siteName: "MHG Connect",
+      siteName: "Danh Thiết",
       title: profile.name.trim() || "Hồ sơ",
       type: "website",
       url: `/q/${encodeURIComponent(token)}`,

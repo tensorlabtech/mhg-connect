@@ -17,7 +17,7 @@ export function QrStateShell({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4 py-16 text-center sm:px-6">
       <Link
-        aria-label="Về trang chủ MHG Connect"
+        aria-label="Về trang chủ Danh Thiết"
         className="mx-auto mb-12 w-fit rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
         href="/"
       >

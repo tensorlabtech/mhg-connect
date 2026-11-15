@@ -15,7 +15,7 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-dvh max-w-6xl items-center px-4 py-16 sm:px-8">
       <section className="w-full py-16 sm:py-24">
         <Link
-          aria-label="Trang chủ MHG Connect"
+          aria-label="Trang chủ Danh Thiết"
           className="mb-10 inline-flex rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
           href="/"
         >
@@ -28,7 +28,7 @@ export default function HomePage() {
           Kết nối sản phẩm với con người.
         </h1>
         <p className="mt-8 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-          MHG Connect biến mỗi tem QR thành một hồ sơ số có thể cập nhật, chia
+          Danh Thiết biến mỗi tem QR thành một hồ sơ số có thể cập nhật, chia
           sẻ và quản lý lâu dài.
         </p>
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">

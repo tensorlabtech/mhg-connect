@@ -219,7 +219,7 @@ describe("PublicProfile renderer boundary", () => {
     expect(markup.match(/data-profile-section="contact"/g)).toHaveLength(1);
     expect(markup).toContain("profile-wikipedia-infobox-actions");
     expect(markup).toContain("Powered by");
-    expect(markup).toContain("MHG Connect");
+    expect(markup).toContain("Danh Thiết");
     expect(markup).not.toContain("Hồ sơ số cá nhân");
     expect(markup).not.toContain("Wikipedia");
     expect(markup).not.toContain("Tạo tài khoản");

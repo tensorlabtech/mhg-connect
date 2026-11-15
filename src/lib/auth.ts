@@ -19,7 +19,7 @@ if (
 }
 
 export const auth = betterAuth({
-  appName: "MHG Connect",
+  appName: "Danh Thiết",
   baseURL: runtimeEnv.authUrl,
   trustedOrigins: runtimeEnv.authBranchUrl ? [runtimeEnv.authBranchUrl] : [],
   secret: runtimeEnv.authSecret,

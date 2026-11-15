@@ -26,7 +26,7 @@ export function PublicProfileActions({
     try {
       if (navigator.share) {
         await navigator.share({
-          title: "MHG Connect",
+          title: "Danh Thiết",
           url: window.location.href,
         });
         return;

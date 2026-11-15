@@ -24,7 +24,7 @@ export function BrandLockup({ className }: { className?: string }) {
       )}
     >
       <BrandMark />
-      <span>MHG Connect</span>
+      <span>Danh Thiết</span>
     </span>
   );
 }

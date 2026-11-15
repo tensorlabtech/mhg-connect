@@ -161,7 +161,7 @@ export default function DesignSystemPage() {
       <div className="mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)]" id="top">
         <aside className="no-scrollbar min-w-0 p-6 lg:sticky lg:top-4 lg:m-4 lg:h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto lg:rounded-surface lg:bg-sidebar">
           <div className="flex min-h-11 items-center gap-3">
-            <a className="text-sm font-semibold" href="#top">MHG Connect</a>
+            <a className="text-sm font-semibold" href="#top">Danh Thiết</a>
             <Badge variant="secondary">Nội bộ</Badge>
           </div>
           <label className="mt-6 block text-sm font-medium" htmlFor="component-search">Tìm thành phần</label>

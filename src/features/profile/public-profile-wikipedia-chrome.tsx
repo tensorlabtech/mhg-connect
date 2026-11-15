@@ -7,7 +7,7 @@ import type { ProfileBlockType } from "@/features/profile/profile-document-types
 export function PublicProfileWikipediaAttribution() {
   return (
     <footer className="profile-wikipedia-attribution">
-      Powered by <strong>MHG Connect</strong>
+      Powered by <strong>Danh Thiết</strong>
     </footer>
   );
 }
