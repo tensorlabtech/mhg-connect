@@ -83,9 +83,12 @@ describe("createOrderAction", () => {
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
-  it("enforces the six-card minimum for custom cards and hands back what was typed", async () => {
-    const result = await createOrderAction({}, form({ ...valid, quantity: "5" }));
-    expect(result.message).toContain("tối thiểu 6");
+  it("enforces the four-card minimum for custom cards and hands back what was typed", async () => {
+    const result = await createOrderAction(
+      {},
+      form({ ...valid, quantity: "3" }),
+    );
+    expect(result.message).toContain("tối thiểu 4");
     expect(result.values).toMatchObject({
       consent: "on",
       recipientAddress: valid.recipientAddress,
@@ -128,16 +131,22 @@ describe("refreshOrderPaymentAction", () => {
 
 describe("adminOrderAction", () => {
   it("is closed to non-admins", async () => {
-    mocks.admin.mockRejectedValue(new Error("NEXT_REDIRECT:/dashboard?error=admin-only"));
+    mocks.admin.mockRejectedValue(
+      new Error("NEXT_REDIRECT:/dashboard?error=admin-only"),
+    );
     await expect(
-      adminOrderAction(form({ amount: "100", expectedVersion: "1", id, op: "total" })),
+      adminOrderAction(
+        form({ amount: "100", expectedVersion: "1", id, op: "total" }),
+      ),
     ).rejects.toThrow("admin-only");
     expect(mocks.apply).not.toHaveBeenCalled();
   });
 
   it("passes the expected version so concurrent edits are detected", async () => {
     await expect(
-      adminOrderAction(form({ amount: "250000", expectedVersion: "3", id, op: "payment" })),
+      adminOrderAction(
+        form({ amount: "250000", expectedVersion: "3", id, op: "payment" }),
+      ),
     ).rejects.toThrow(`NEXT_REDIRECT:/admin/orders/${id}?updated=1`);
     expect(mocks.apply).toHaveBeenCalledWith("admin-1", id, 3, {
       amount: 250000,

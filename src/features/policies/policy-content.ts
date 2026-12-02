@@ -103,7 +103,7 @@ export const policies: Policy[] = [
         items: [
           "Thẻ lẻ theo mẫu có sẵn và đơn in thẻ của cá nhân: thanh toán đủ trước khi in.",
           "Đơn in theo thiết kế riêng cho nhiều người từ 50 thẻ trở lên: đặt cọc 50% để bắt đầu in, thanh toán phần còn lại trước khi giao.",
-          "Thẻ in theo thiết kế riêng đặt tối thiểu 6 thẻ mỗi đơn.",
+          "Thẻ in theo thiết kế riêng đặt tối thiểu 4 thẻ mỗi đơn.",
         ],
       },
       {

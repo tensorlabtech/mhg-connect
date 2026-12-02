@@ -25,6 +25,7 @@ import { getPublishedProfileSnapshot } from "@/features/profile/published-profil
 import { getSession } from "@/lib/session";
 import { createPublicQrSvg } from "@/features/qr/create-public-qr-svg";
 import { PublicBusinessCard } from "@/features/qr/public-business-card";
+import { ViewerJoinCta } from "@/features/qr/viewer-join-cta";
 import { digitalIdentityFromProfile } from "@/features/qr/digital-identity";
 import { getEnterpriseBrand } from "@/features/enterprise/enterprise-data";
 
@@ -220,22 +221,25 @@ export default async function QrPage({
   ]);
 
   return (
-    <PublicProfile
-      document={publishedDocument}
-      digitalCard={
-        <PublicBusinessCard
-          qr={result.qr}
-          identity={{
-            ...digitalIdentityFromProfile(flat),
-            location: flat.visibleFields.location ? flat.location : null,
-          }}
-          svg={cardSvg}
-          logoUrl={brand.url}
-          logoName={brand.name}
-        />
-      }
-      locale={locale}
-      profile={profile}
-    />
+    <>
+      <PublicProfile
+        document={publishedDocument}
+        digitalCard={
+          <PublicBusinessCard
+            qr={result.qr}
+            identity={{
+              ...digitalIdentityFromProfile(flat),
+              location: flat.visibleFields.location ? flat.location : null,
+            }}
+            svg={cardSvg}
+            logoUrl={brand.url}
+            logoName={brand.name}
+          />
+        }
+        locale={locale}
+        profile={profile}
+      />
+      {isOwner ? null : <ViewerJoinCta signedIn={Boolean(session)} />}
+    </>
   );
 }

@@ -155,7 +155,10 @@ export const qrCodes = pgTable(
     }),
     activeProfileId: uuid("active_profile_id"),
     cardBackgroundUrl: text("card_background_url"),
-      cardAppearance: jsonb("card_appearance").$type<QrCardAppearance>().default({}).notNull(),
+    cardAppearance: jsonb("card_appearance")
+      .$type<QrCardAppearance>()
+      .default({})
+      .notNull(),
     cardPosition: text("card_position")
       .$type<QrCardPosition>()
       .default("bottom")
@@ -262,7 +265,10 @@ export const qrCardDesigns = pgTable(
       .default(QR_CARD_DEFAULT_FONT)
       .notNull(),
     textColor: text("text_color"),
-      appearance: jsonb("appearance").$type<QrCardAppearance>().default({}).notNull(),
+    appearance: jsonb("appearance")
+      .$type<QrCardAppearance>()
+      .default({})
+      .notNull(),
     heading: text("heading"),
     description: text("description"),
     location: text("location"),
@@ -481,10 +487,10 @@ export const cardOrders = pgTable(
       "card_orders_status_check",
       sql`${table.status} in ('quote', 'awaiting-payment', 'deposit-paid', 'paid', 'printing', 'shipped', 'cancelled')`,
     ),
-    // Thẻ tự thiết kế ("own", "team") tối thiểu 6 tấm; thẻ lẻ từ 1 tấm.
+    // Thẻ tự thiết kế ("own", "team") tối thiểu 4 tấm; thẻ lẻ từ 1 tấm.
     check(
       "card_orders_quantity_check",
-      sql`${table.quantity} between 1 and 5000 and (${table.kind} = 'retail' or ${table.quantity} >= 6)`,
+      sql`${table.quantity} between 1 and 5000 and (${table.kind} = 'retail' or ${table.quantity} >= 4)`,
     ),
     check(
       "card_orders_money_check",

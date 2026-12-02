@@ -7,6 +7,8 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { claimQrAction } from "@/features/qr/claim-qr";
 import { createPublicQrSvg } from "@/features/qr/create-public-qr-svg";
+import { PrintedCardImage } from "@/features/qr/printed-card-image";
+import { getPrintedCard } from "@/features/qr/printed-cards";
 import { QrVisualCard } from "@/features/qr/qr-visual-card";
 import { QrAutoClaim } from "@/features/qr/qr-auto-claim";
 import { QrClaimSubmitButton } from "@/features/qr/qr-claim-submit-button";
@@ -39,6 +41,7 @@ export async function QrActivationClaim({
   token: string;
 }) {
   const svg = await createPublicQrSvg(token);
+  const printed = getPrintedCard(token);
   const lockedMinutes = activation?.lockedMinutes ?? 0;
   const message = lockedMinutes
     ? null
@@ -46,12 +49,20 @@ export async function QrActivationClaim({
 
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-5xl min-w-0 content-center gap-10 overflow-x-clip px-4 py-12 sm:px-8 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-20 lg:py-16">
-      <QrVisualCard
-        className="order-2 mx-auto max-w-[20rem] lg:order-1 lg:mx-0"
-        description="Quét để mở hồ sơ"
-        heading="Hồ sơ của bạn"
-        svg={svg}
-      />
+      {printed ? (
+        <PrintedCardImage
+          caption="Thẻ bạn đang cầm"
+          className="order-first max-w-[15rem] lg:order-1 lg:mx-0 lg:max-w-[17rem]"
+          printed={printed}
+        />
+      ) : (
+        <QrVisualCard
+          className="order-2 mx-auto max-w-[20rem] lg:order-1 lg:mx-0"
+          description="Quét để mở hồ sơ"
+          heading="Hồ sơ của bạn"
+          svg={svg}
+        />
+      )}
 
       <section className="order-1 min-w-0 max-w-lg self-center lg:order-2">
         <h1 className="text-balance font-heading text-5xl leading-[1.02] tracking-[-0.035em] sm:text-6xl">
@@ -87,53 +98,54 @@ export async function QrActivationClaim({
           {autoClaim && !profiles.length && !error && !activation ? (
             <QrAutoClaim token={token} />
           ) : (
-          <form action={claimQrAction} className="mt-6 grid gap-4">
-            <input name="token" type="hidden" value={token} />
-            {activation ? (
-              <div className="grid gap-2">
-                <Label htmlFor="activation-code">Mã kích hoạt</Label>
-                <Input
-                  aria-describedby="activation-code-hint"
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  className="font-mono tracking-[0.18em] uppercase placeholder:tracking-normal placeholder:normal-case"
-                  disabled={Boolean(lockedMinutes)}
-                  id="activation-code"
-                  inputMode="text"
-                  maxLength={16}
-                  name="activationCode"
-                  placeholder="Ví dụ ABCD-2345"
-                  required
-                  spellCheck={false}
-                />
-                <p
-                  className="text-xs leading-5 text-muted-foreground"
-                  id="activation-code-hint"
-                >
-                  Mã gồm 8 ký tự, in bên trong bao bì sản phẩm. Chỉ người có mã
-                  này mới kích hoạt được sticker.
-                </p>
-              </div>
-            ) : null}
-            {profiles.length ? (
-              <fieldset>
-                <legend className="mb-2 text-sm font-medium text-foreground">
-                  Hồ sơ hiển thị
-                </legend>
-                <RadioGroup defaultValue={profiles[0]?.id} name="profileId">
-                  {profiles.map((profile) => (
-                    <label
-                      className="flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-left"
-                      key={profile.id}
-                    >
-                      <RadioGroupItem value={profile.id} />
-                      <span className="min-w-0 flex-1">
-                        <strong className="block text-sm text-foreground">
-                          {profile.profileLabel ?? profile.name}
-                        </strong>
-                        <span className="mt-1 block text-xs text-muted-foreground">
-                          Đã gắn {profile.linkedQrCount} mã QR
+            <form action={claimQrAction} className="mt-6 grid gap-4">
+              <input name="token" type="hidden" value={token} />
+              {activation ? (
+                <div className="grid gap-2">
+                  <Label htmlFor="activation-code">Mã kích hoạt</Label>
+                  <Input
+                    aria-describedby="activation-code-hint"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    className="font-mono tracking-[0.18em] uppercase placeholder:tracking-normal placeholder:normal-case"
+                    disabled={Boolean(lockedMinutes)}
+                    id="activation-code"
+                    inputMode="text"
+                    maxLength={16}
+                    name="activationCode"
+                    placeholder="Ví dụ ABCD-2345"
+                    required
+                    spellCheck={false}
+                  />
+                  <p
+                    className="text-xs leading-5 text-muted-foreground"
+                    id="activation-code-hint"
+                  >
+                    Mã gồm 8 ký tự, in bên trong bao bì sản phẩm. Chỉ người có
+                    mã này mới kích hoạt được sticker.
+                  </p>
+                </div>
+              ) : null}
+              {profiles.length ? (
+                <fieldset>
+                  <legend className="mb-2 text-sm font-medium text-foreground">
+                    Hồ sơ hiển thị
+                  </legend>
+                  <RadioGroup defaultValue={profiles[0]?.id} name="profileId">
+                    {profiles.map((profile) => (
+                      <label
+                        className="flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl bg-secondary px-4 py-3 text-left"
+                        key={profile.id}
+                      >
+                        <RadioGroupItem value={profile.id} />
+                        <span className="min-w-0 flex-1">
+                          <strong className="block text-sm text-foreground">
+                            {profile.profileLabel ?? profile.name}
+                          </strong>
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            Đã gắn {profile.linkedQrCount} mã QR
+                          </span>
                         </span>
                       </label>
                     ))}
@@ -143,26 +155,19 @@ export async function QrActivationClaim({
                         Tạo hồ sơ mới
                       </span>
                     </label>
-                  ))}
-                  <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4">
-                    <RadioGroupItem value="new" />
-                    <span className="text-sm text-foreground">
-                      Tạo hồ sơ mới
-                    </span>
-                  </label>
-                </RadioGroup>
-              </fieldset>
-            ) : (
-              <>
-                <input name="profileId" type="hidden" value="new" />
-                <p className="rounded-overlay bg-secondary px-4 py-3 text-sm leading-6 text-muted-foreground">
-                  Bạn chưa có hồ sơ. Một hồ sơ mới sẽ được tạo sau khi kích
-                  hoạt.
-                </p>
-              </>
-            )}
-            <QrClaimSubmitButton disabled={Boolean(lockedMinutes)} />
-          </form>
+                  </RadioGroup>
+                </fieldset>
+              ) : (
+                <>
+                  <input name="profileId" type="hidden" value="new" />
+                  <p className="rounded-overlay bg-secondary px-4 py-3 text-sm leading-6 text-muted-foreground">
+                    Bạn chưa có hồ sơ. Một hồ sơ mới sẽ được tạo sau khi kích
+                    hoạt.
+                  </p>
+                </>
+              )}
+              <QrClaimSubmitButton disabled={Boolean(lockedMinutes)} />
+            </form>
           )}
         </ProductSurface>
       </section>
@@ -176,7 +181,10 @@ function formatWait(minutes: number) {
   return `${hours} giờ`;
 }
 
-function getClaimErrorMessage(error: string | null, activation: ActivationState) {
+function getClaimErrorMessage(
+  error: string | null,
+  activation: ActivationState,
+) {
   if (!error) return null;
   if (error === "code-invalid") {
     return `Mã kích hoạt không đúng. Hãy kiểm tra lại mã in trong bao bì. Còn ${activation?.attemptsLeft ?? 0} lần thử trước khi tạm khoá.`;

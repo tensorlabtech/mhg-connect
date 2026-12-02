@@ -56,7 +56,7 @@ export default async function NewOrderPage({
           </Link>
         </Button>
         <ProductPageIntro
-          description="Chọn loại thẻ, số lượng và nơi nhận. Thẻ in theo thiết kế riêng đặt tối thiểu 6 tấm; thẻ lẻ theo mẫu có sẵn mua từ 1 tấm."
+          description="Chọn loại thẻ, số lượng và nơi nhận. Thẻ in theo thiết kế riêng đặt tối thiểu 4 tấm; thẻ lẻ theo mẫu có sẵn mua từ 1 tấm."
           title="Đặt in thẻ"
         />
         <ProductSurface>

@@ -4,7 +4,7 @@ import type { CardOrderKind, CardOrderStatus } from "@/db/schema/product";
 
 export const ORDER_KINDS: readonly CardOrderKind[] = ["own", "team", "retail"];
 export const ORDER_MAX_QUANTITY = 5000;
-export const CUSTOM_MIN_QUANTITY = 6;
+export const CUSTOM_MIN_QUANTITY = 4;
 /** Đơn cho tổ chức từ mức này trở lên được đặt cọc một phần; còn lại trả đủ trước khi in. */
 export const DEPOSIT_FROM_QUANTITY = 50;
 export const DEPOSIT_PERCENT = 50;

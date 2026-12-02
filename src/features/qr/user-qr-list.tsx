@@ -1,9 +1,14 @@
 import { DashboardQrCardEditor } from "./dashboard-qr-card-editor";
 import type { QrCardAppearance } from "./qr-card-appearance";
 import { cn } from "cn";
+import Link from "next/link";
 import QRCode from "qrcode";
 
 import { StatusBadge } from "@/components/product/status-badge";
+import { Button } from "@/components/ui/button";
+import { PrintedCardImage } from "@/features/qr/printed-card-image";
+import { getPrintedCard } from "@/features/qr/printed-cards";
+import { CUSTOM_MIN_QUANTITY } from "@/features/orders/order-rules";
 import type { ProfileVisibility, QrCardTextStyle } from "@/db/schema/product";
 import type {
   QrCardFont,
@@ -119,6 +124,7 @@ function QrOwnershipCard({
   profiles: AssignmentProfile[];
 }) {
   const profileName = item.profileName ?? "Chưa gắn hồ sơ";
+  const printed = getPrintedCard(item.publicToken);
   const role = [item.profileTitle, item.profileCompany]
     .filter(Boolean)
     .join(" · ");
@@ -133,26 +139,126 @@ function QrOwnershipCard({
       )}
     >
       <div>
-        <DashboardQrCardEditor
-            profileEditHref={item.profileId ? `/profiles/${item.profileId}/edit` : undefined}
-          qrId={item.id} version={item.version} appearance={item.cardAppearance}
-          identity={{ avatarUrl: item.profileAvatarUrl, phone: item.profileVisibleFields?.phone === false ? null : item.profilePhone, website: item.profileVisibleFields?.website === false ? null : item.profileWebsite, title: item.profileVisibleFields?.title === false ? null : item.profileTitle, company: item.profileVisibleFields?.company === false ? null : item.profileCompany }}
-          canAddLogo={item.canAddLogo} enterpriseUpdatedAt={item.enterpriseUpdatedAt}
-          presets={presets} downloadName={item.publicToken}
-          backgroundUrl={item.cardBackgroundUrl}
-          description={role}
-          font={item.cardFont}
-          heading={profileName}
-          location={item.profileLocation}
-          orientation={item.cardOrientation}
-          position={item.cardPosition}
-          logoUrl={item.logoUrl}
-          logoName={item.logoName}
-          svg={item.svg}
-          tagline={item.cardTagline}
-          textColor={item.cardTextColor}
-          textStyle={item.cardTextStyle}
-        />
+        {printed ? (
+          <>
+            <PrintedCardImage
+              caption={`Thẻ bạn đang cầm · mẫu ${printed.designName}`}
+              printed={printed}
+            />
+            <details className="mt-6 rounded-surface bg-secondary/50 p-4">
+              <summary className="cursor-pointer text-base font-medium">
+                Đặt in thẻ theo ý bạn
+                <span className="ml-2 text-sm font-normal text-muted-foreground">
+                  từ {CUSTOM_MIN_QUANTITY} thẻ
+                </span>
+              </summary>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                Đổi nền, chữ, thêm logo trên mẫu dưới đây rồi đặt in. Thẻ in sẵn
+                bạn đang cầm vẫn giữ nguyên.
+              </p>
+              <Button asChild className="mt-4" size="sm">
+                <Link
+                  href={`/orders/new?kind=own&qr=${encodeURIComponent(item.id)}`}
+                >
+                  Đặt in từ {CUSTOM_MIN_QUANTITY} thẻ
+                </Link>
+              </Button>
+              <div className="mt-5">
+                <DashboardQrCardEditor
+                  profileEditHref={
+                    item.profileId
+                      ? `/profiles/${item.profileId}/edit`
+                      : undefined
+                  }
+                  qrId={item.id}
+                  version={item.version}
+                  appearance={item.cardAppearance}
+                  identity={{
+                    avatarUrl: item.profileAvatarUrl,
+                    phone:
+                      item.profileVisibleFields?.phone === false
+                        ? null
+                        : item.profilePhone,
+                    website:
+                      item.profileVisibleFields?.website === false
+                        ? null
+                        : item.profileWebsite,
+                    title:
+                      item.profileVisibleFields?.title === false
+                        ? null
+                        : item.profileTitle,
+                    company:
+                      item.profileVisibleFields?.company === false
+                        ? null
+                        : item.profileCompany,
+                  }}
+                  canAddLogo={item.canAddLogo}
+                  enterpriseUpdatedAt={item.enterpriseUpdatedAt}
+                  presets={presets}
+                  downloadName={item.publicToken}
+                  backgroundUrl={item.cardBackgroundUrl}
+                  description={role}
+                  font={item.cardFont}
+                  heading={profileName}
+                  location={item.profileLocation}
+                  orientation={item.cardOrientation}
+                  position={item.cardPosition}
+                  logoUrl={item.logoUrl}
+                  logoName={item.logoName}
+                  svg={item.svg}
+                  tagline={item.cardTagline}
+                  textColor={item.cardTextColor}
+                  textStyle={item.cardTextStyle}
+                />
+              </div>
+            </details>
+          </>
+        ) : (
+          <DashboardQrCardEditor
+            profileEditHref={
+              item.profileId ? `/profiles/${item.profileId}/edit` : undefined
+            }
+            qrId={item.id}
+            version={item.version}
+            appearance={item.cardAppearance}
+            identity={{
+              avatarUrl: item.profileAvatarUrl,
+              phone:
+                item.profileVisibleFields?.phone === false
+                  ? null
+                  : item.profilePhone,
+              website:
+                item.profileVisibleFields?.website === false
+                  ? null
+                  : item.profileWebsite,
+              title:
+                item.profileVisibleFields?.title === false
+                  ? null
+                  : item.profileTitle,
+              company:
+                item.profileVisibleFields?.company === false
+                  ? null
+                  : item.profileCompany,
+            }}
+            canAddLogo={item.canAddLogo}
+            enterpriseUpdatedAt={item.enterpriseUpdatedAt}
+            presets={presets}
+            downloadName={item.publicToken}
+            backgroundUrl={item.cardBackgroundUrl}
+            description={role}
+            font={item.cardFont}
+            heading={profileName}
+            location={item.profileLocation}
+            orientation={item.cardOrientation}
+            position={item.cardPosition}
+            logoUrl={item.logoUrl}
+            logoName={item.logoName}
+            svg={item.svg}
+            tagline={item.cardTagline}
+            textColor={item.cardTextColor}
+            textStyle={item.cardTextStyle}
+          />
+        )}
       </div>
 
       <section className="flex min-h-80 flex-col p-6 sm:p-8">
@@ -201,8 +307,27 @@ function QrOwnershipCard({
           description={role || "Quét để mở hồ sơ"}
           designs={item.designs}
           appearance={item.cardAppearance}
-          identity={{ avatarUrl: item.profileAvatarUrl, phone: item.profileVisibleFields?.phone === false ? null : item.profilePhone, website: item.profileVisibleFields?.website === false ? null : item.profileWebsite, title: item.profileVisibleFields?.title === false ? null : item.profileTitle, company: item.profileVisibleFields?.company === false ? null : item.profileCompany }}
-          canAddLogo={item.canAddLogo} enterpriseUpdatedAt={item.enterpriseUpdatedAt}
+          identity={{
+            avatarUrl: item.profileAvatarUrl,
+            phone:
+              item.profileVisibleFields?.phone === false
+                ? null
+                : item.profilePhone,
+            website:
+              item.profileVisibleFields?.website === false
+                ? null
+                : item.profileWebsite,
+            title:
+              item.profileVisibleFields?.title === false
+                ? null
+                : item.profileTitle,
+            company:
+              item.profileVisibleFields?.company === false
+                ? null
+                : item.profileCompany,
+          }}
+          canAddLogo={item.canAddLogo}
+          enterpriseUpdatedAt={item.enterpriseUpdatedAt}
           font={item.cardFont}
           heading={profileName}
           location={item.profileLocation}

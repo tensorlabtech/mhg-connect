@@ -21,6 +21,15 @@ export const socialPlatforms: readonly SocialPlatform[] = [
     placeholder: "Số điện thoại Zalo…",
   },
   {
+    baseUrl: "https://wa.me/",
+    field: "whatsapp",
+    group: "primary",
+    iconPath: "/icons/social/whatsapp.svg",
+    label: "WhatsApp",
+    maxLength: 80,
+    placeholder: "Số WhatsApp, ví dụ 0912 345 678…",
+  },
+  {
     baseUrl: "https://facebook.com/",
     field: "facebook",
     group: "primary",
@@ -100,6 +109,11 @@ export function getSocialProfileHref(
 ) {
   const value = rawValue.trim();
   if (/^https?:\/\//i.test(value)) return value;
+  if (platform.field === "whatsapp") {
+    // wa.me cần số quốc tế không có dấu +; số Việt Nam bắt đầu bằng 0 thì đổi sang 84.
+    const digits = value.replace(/\D/g, "");
+    return `${platform.baseUrl}${digits.startsWith("0") ? `84${digits.slice(1)}` : digits}`;
+  }
   const identifier =
     platform.field === "zalo"
       ? value.replace(/\D/g, "")

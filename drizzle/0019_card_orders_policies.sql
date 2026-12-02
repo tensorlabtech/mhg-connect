@@ -34,7 +34,7 @@ CREATE TABLE "card_orders" (
 	CONSTRAINT "card_orders_code_unique" UNIQUE("code"),
 	CONSTRAINT "card_orders_kind_check" CHECK ("card_orders"."kind" in ('retail', 'own', 'team')),
 	CONSTRAINT "card_orders_status_check" CHECK ("card_orders"."status" in ('quote', 'awaiting-payment', 'deposit-paid', 'paid', 'printing', 'shipped', 'cancelled')),
-	CONSTRAINT "card_orders_quantity_check" CHECK ("card_orders"."quantity" between 1 and 5000 and ("card_orders"."kind" = 'retail' or "card_orders"."quantity" >= 6)),
+	CONSTRAINT "card_orders_quantity_check" CHECK ("card_orders"."quantity" between 1 and 5000 and ("card_orders"."kind" = 'retail' or "card_orders"."quantity" >= 4)),
 	CONSTRAINT "card_orders_money_check" CHECK ("card_orders"."deposit_percent" between 1 and 100 and "card_orders"."amount_paid" >= 0 and ("card_orders"."total" is null or "card_orders"."total" >= 0)),
 	CONSTRAINT "card_orders_version_check" CHECK ("card_orders"."version" > 0)
 );

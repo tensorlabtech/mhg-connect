@@ -180,6 +180,7 @@ const profileBlockSchema = z.discriminatedUnion("type", [
       linkedIn: nullableText(240),
       telegram: nullableText(80),
       tiktok: nullableText(240).default(null),
+      whatsapp: nullableText(80).default(null),
       visibleFields: z.object({
         facebook: z.boolean().default(true),
         github: z.boolean().default(true),
@@ -187,6 +188,7 @@ const profileBlockSchema = z.discriminatedUnion("type", [
         linkedIn: z.boolean(),
         telegram: z.boolean(),
         tiktok: z.boolean().default(true),
+        whatsapp: z.boolean().default(true),
         x: z.boolean().default(true),
         youtube: z.boolean().default(true),
         zalo: z.boolean(),

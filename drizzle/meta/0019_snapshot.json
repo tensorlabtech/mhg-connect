@@ -814,7 +814,7 @@
         },
         "card_orders_quantity_check": {
           "name": "card_orders_quantity_check",
-          "value": "\"card_orders\".\"quantity\" between 1 and 5000 and (\"card_orders\".\"kind\" = 'retail' or \"card_orders\".\"quantity\" >= 6)"
+          "value": "\"card_orders\".\"quantity\" between 1 and 5000 and (\"card_orders\".\"kind\" = 'retail' or \"card_orders\".\"quantity\" >= 4)"
         },
         "card_orders_money_check": {
           "name": "card_orders_money_check",

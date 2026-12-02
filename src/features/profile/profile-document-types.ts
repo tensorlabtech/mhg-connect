@@ -59,6 +59,7 @@ export const socialProfileFields = [
   "linkedIn",
   "telegram",
   "tiktok",
+  "whatsapp",
   "x",
   "youtube",
   "zalo",

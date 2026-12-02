@@ -60,6 +60,7 @@ export function createProfileDocument(
           linkedIn: profile.linkedIn,
           telegram: profile.telegram,
           tiktok: null,
+          whatsapp: null,
           visibleFields: {
             facebook: true,
             github: true,
@@ -67,6 +68,7 @@ export function createProfileDocument(
             linkedIn: profile.visibleFields.linkedIn,
             telegram: profile.visibleFields.telegram,
             tiktok: true,
+            whatsapp: true,
             x: true,
             youtube: true,
             zalo: profile.visibleFields.zalo,

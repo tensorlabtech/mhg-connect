@@ -14,11 +14,11 @@ import {
 describe("quantity rules", () => {
   it("lets retail cards start at one and custom cards at six", () => {
     expect(minQuantity("retail")).toBe(1);
-    expect(minQuantity("own")).toBe(6);
-    expect(minQuantity("team")).toBe(6);
+    expect(minQuantity("own")).toBe(4);
+    expect(minQuantity("team")).toBe(4);
     expect(isValidQuantity("retail", 1)).toBe(true);
-    expect(isValidQuantity("own", 5)).toBe(false);
-    expect(isValidQuantity("own", 6)).toBe(true);
+    expect(isValidQuantity("own", 3)).toBe(false);
+    expect(isValidQuantity("own", 4)).toBe(true);
     expect(isValidQuantity("team", 5000)).toBe(true);
     expect(isValidQuantity("team", 5001)).toBe(false);
     expect(isValidQuantity("retail", 2.5)).toBe(false);
@@ -36,26 +36,67 @@ describe("deposit rules", () => {
   });
 
   it("derives payment status from the amount received", () => {
-    const base = { depositPercent: 50, status: "awaiting-payment" as const, total: 1000 };
-    expect(statusAfterPayment({ ...base, amountPaid: 0 })).toBe("awaiting-payment");
-    expect(statusAfterPayment({ ...base, amountPaid: 499 })).toBe("awaiting-payment");
-    expect(statusAfterPayment({ ...base, amountPaid: 500 })).toBe("deposit-paid");
+    const base = {
+      depositPercent: 50,
+      status: "awaiting-payment" as const,
+      total: 1000,
+    };
+    expect(statusAfterPayment({ ...base, amountPaid: 0 })).toBe(
+      "awaiting-payment",
+    );
+    expect(statusAfterPayment({ ...base, amountPaid: 499 })).toBe(
+      "awaiting-payment",
+    );
+    expect(statusAfterPayment({ ...base, amountPaid: 500 })).toBe(
+      "deposit-paid",
+    );
     expect(statusAfterPayment({ ...base, amountPaid: 1000 })).toBe("paid");
     expect(
       statusAfterPayment({ ...base, amountPaid: 600, depositPercent: 100 }),
     ).toBe("awaiting-payment");
     // Đơn đã vào in hoặc đã huỷ thì tiền về không làm lùi trạng thái.
-    expect(statusAfterPayment({ ...base, amountPaid: 1000, status: "printing" })).toBe("printing");
-    expect(statusAfterPayment({ ...base, amountPaid: 1000, status: "cancelled" })).toBe("cancelled");
-    expect(statusAfterPayment({ ...base, amountPaid: 1000, total: null })).toBe("awaiting-payment");
+    expect(
+      statusAfterPayment({ ...base, amountPaid: 1000, status: "printing" }),
+    ).toBe("printing");
+    expect(
+      statusAfterPayment({ ...base, amountPaid: 1000, status: "cancelled" }),
+    ).toBe("cancelled");
+    expect(statusAfterPayment({ ...base, amountPaid: 1000, total: null })).toBe(
+      "awaiting-payment",
+    );
   });
 
   it("only allows printing after the deposit and shipping after full payment", () => {
-    expect(canMoveStatus({ amountPaid: 0, status: "awaiting-payment", total: 1000 }, "printing")).toBe(false);
-    expect(canMoveStatus({ amountPaid: 500, status: "deposit-paid", total: 1000 }, "printing")).toBe(true);
-    expect(canMoveStatus({ amountPaid: 500, status: "printing", total: 1000 }, "shipped")).toBe(false);
-    expect(canMoveStatus({ amountPaid: 1000, status: "printing", total: 1000 }, "shipped")).toBe(true);
-    expect(canMoveStatus({ amountPaid: 0, status: "shipped", total: 1000 }, "cancelled")).toBe(false);
+    expect(
+      canMoveStatus(
+        { amountPaid: 0, status: "awaiting-payment", total: 1000 },
+        "printing",
+      ),
+    ).toBe(false);
+    expect(
+      canMoveStatus(
+        { amountPaid: 500, status: "deposit-paid", total: 1000 },
+        "printing",
+      ),
+    ).toBe(true);
+    expect(
+      canMoveStatus(
+        { amountPaid: 500, status: "printing", total: 1000 },
+        "shipped",
+      ),
+    ).toBe(false);
+    expect(
+      canMoveStatus(
+        { amountPaid: 1000, status: "printing", total: 1000 },
+        "shipped",
+      ),
+    ).toBe(true);
+    expect(
+      canMoveStatus(
+        { amountPaid: 0, status: "shipped", total: 1000 },
+        "cancelled",
+      ),
+    ).toBe(false);
   });
 });
 

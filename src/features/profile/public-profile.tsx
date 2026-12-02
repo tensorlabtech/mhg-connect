@@ -960,7 +960,7 @@ function OptionalBlockView({
   ) : editing ? (
     <EmptyBlockPlaceholder
       disabled={editor?.disabled}
-      label="Thêm Zalo, LinkedIn hoặc Telegram"
+      label="Thêm Zalo, WhatsApp, LinkedIn hoặc Telegram"
       onSelect={() => editor?.onSelect(type)}
     />
   ) : null;
