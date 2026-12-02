@@ -8,6 +8,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { claimQrAction } from "@/features/qr/claim-qr";
 import { createPublicQrSvg } from "@/features/qr/create-public-qr-svg";
 import { QrVisualCard } from "@/features/qr/qr-visual-card";
+import { QrAutoClaim } from "@/features/qr/qr-auto-claim";
 import { QrClaimSubmitButton } from "@/features/qr/qr-claim-submit-button";
 
 type OwnedProfile = {
@@ -24,12 +25,14 @@ type ActivationState = {
 
 export async function QrActivationClaim({
   activation = null,
+  autoClaim = false,
   email,
   error,
   profiles,
   token,
 }: {
   activation?: ActivationState;
+  autoClaim?: boolean;
   email: string;
   error: string | null;
   profiles: OwnedProfile[];
@@ -81,6 +84,9 @@ export async function QrActivationClaim({
               <AlertDescription>{message}</AlertDescription>
             </Alert>
           ) : null}
+          {autoClaim && !profiles.length && !error && !activation ? (
+            <QrAutoClaim token={token} />
+          ) : (
           <form action={claimQrAction} className="mt-6 grid gap-4">
             <input name="token" type="hidden" value={token} />
             {activation ? (
@@ -129,6 +135,12 @@ export async function QrActivationClaim({
                         <span className="mt-1 block text-xs text-muted-foreground">
                           Đã gắn {profile.linkedQrCount} mã QR
                         </span>
+                      </label>
+                    ))}
+                    <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4">
+                      <RadioGroupItem value="new" />
+                      <span className="text-sm text-foreground">
+                        Tạo hồ sơ mới
                       </span>
                     </label>
                   ))}
@@ -151,6 +163,7 @@ export async function QrActivationClaim({
             )}
             <QrClaimSubmitButton disabled={Boolean(lockedMinutes)} />
           </form>
+          )}
         </ProductSurface>
       </section>
     </main>

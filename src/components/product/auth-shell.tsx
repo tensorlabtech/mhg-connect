@@ -24,7 +24,7 @@ export function AuthShell({
           </Link>
         </Button>
         <Link
-          aria-label="Về trang chủ MHG Connect"
+          aria-label="Về trang chủ Danh Thiết"
           className="w-fit rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring"
           href="/"
         >

@@ -11,10 +11,10 @@ import "@/features/profile/public-profile-article.css";
 import "@/features/profile/public-profile-inline-edit.css";
 
 export const metadata: Metadata = {
-  applicationName: "MHG Connect",
+  applicationName: "Danh Thiết",
   category: "technology",
   description:
-    "MHG Connect biến mỗi tem QR thành một hồ sơ số có thể cập nhật, chia sẻ và quản lý lâu dài.",
+    "Danh Thiết biến mỗi tem QR thành một hồ sơ số có thể cập nhật, chia sẻ và quản lý lâu dài.",
   formatDetection: { address: false, email: false, telephone: false },
   icons: {
     apple: [{ sizes: "180x180", url: "/apple-touch-icon.png" }],
@@ -31,27 +31,27 @@ export const metadata: Metadata = {
       "Kết nối sản phẩm với con người bằng hồ sơ số từ QR định danh.",
     images: [
       {
-        alt: "MHG Connect — Kết nối sản phẩm với con người",
+        alt: "Danh Thiết — Kết nối sản phẩm với con người",
         height: 630,
         url: "/og-image.png",
         width: 1200,
       },
     ],
     locale: "vi_VN",
-    siteName: "MHG Connect",
-    title: "MHG Connect — Hồ sơ số từ QR định danh",
+    siteName: "Danh Thiết",
+    title: "Danh Thiết — Hồ sơ số từ QR định danh",
     type: "website",
   },
   title: {
-    default: "MHG Connect — Hồ sơ số từ QR định danh",
-    template: "%s | MHG Connect",
+    default: "Danh Thiết — Hồ sơ số từ QR định danh",
+    template: "%s | Danh Thiết",
   },
   twitter: {
     card: "summary_large_image",
     description:
       "Kết nối sản phẩm với con người bằng hồ sơ số từ QR định danh.",
     images: ["/og-image.png"],
-    title: "MHG Connect — Hồ sơ số từ QR định danh",
+    title: "Danh Thiết — Hồ sơ số từ QR định danh",
   },
 };
 

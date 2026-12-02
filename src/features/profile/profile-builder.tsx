@@ -113,6 +113,7 @@ function ProfileBuilderEditor({
   const history = useProfileBuilderHistory(savedInitialDocument);
   const editorDocument = history.document;
   const hasUnsavedChanges =
+    !profileId ||
     !documentsEqual(editorDocument, savedDocument) ||
     profileLabel !== savedLabel;
   const saveStatus: SaveStatus = saving

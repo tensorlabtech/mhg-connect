@@ -26,7 +26,6 @@ export function AuthForm({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmation, setShowConfirmation] = useState(false);
   const idPrefix = `auth-${mode}`;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -38,8 +37,9 @@ export function AuthForm({
       .trim()
       .toLowerCase();
     const password = String(formData.get("password") ?? "");
+    const fullName = String(formData.get("name") ?? "").trim();
 
-    if (mode === "register") {
+    if (mode === "register" && formData.has("passwordConfirmation")) {
       const confirmation = String(formData.get("passwordConfirmation") ?? "");
       if (password !== confirmation) {
         setError("Mật khẩu xác nhận chưa khớp.");
@@ -62,7 +62,7 @@ export function AuthForm({
           : await authClient.signUp.email({
               email,
               password,
-              name: email.split("@")[0] || "Thành viên MHG",
+              name: fullName || "Chủ danh thiếp",
             });
 
       if (response.error) {
@@ -95,6 +95,22 @@ export function AuthForm({
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
+      ) : null}
+      {mode === "register" ? (
+        <div className="grid gap-2">
+          <Label htmlFor={`${idPrefix}-name`}>Họ và tên</Label>
+          <Input
+            autoComplete="name"
+            id={`${idPrefix}-name`}
+            maxLength={80}
+            name="name"
+            placeholder="Nguyễn Văn A"
+            required
+          />
+          <p className="text-xs leading-5 text-muted-foreground">
+            Tên này hiện trên danh thiếp khi người khác quét mã.
+          </p>
+        </div>
       ) : null}
       <div className="grid gap-2">
         <Label htmlFor={`${idPrefix}-email`}>Email</Label>
@@ -142,42 +158,6 @@ export function AuthForm({
           </p>
         ) : null}
       </div>
-      {mode === "register" ? (
-        <div className="grid gap-2">
-          <Label htmlFor={`${idPrefix}-password-confirmation`}>
-            Xác nhận mật khẩu
-          </Label>
-          <div className="relative">
-            <Input
-              autoComplete="new-password"
-              className="pr-12"
-              id={`${idPrefix}-password-confirmation`}
-              minLength={8}
-              name="passwordConfirmation"
-              placeholder="Nhập lại mật khẩu"
-              required
-              type={showConfirmation ? "text" : "password"}
-            />
-            <button
-              aria-label={
-                showConfirmation
-                  ? "Ẩn mật khẩu xác nhận"
-                  : "Hiện mật khẩu xác nhận"
-              }
-              aria-pressed={showConfirmation}
-              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              onClick={() => setShowConfirmation((value) => !value)}
-              type="button"
-            >
-              {showConfirmation ? (
-                <EyeOff className="size-4" />
-              ) : (
-                <Eye className="size-4" />
-              )}
-            </button>
-          </div>
-        </div>
-      ) : null}
       {mode === "register" ? (
         <label className="flex items-start gap-3 text-sm leading-6">
           <input

@@ -1,17 +1,24 @@
 "use server";
 
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 
 import { db } from "@/db";
 import {
+  defaultProfileVisibility,
   profiles,
   qrActivationCodes,
   qrClaimRateLimits,
   qrCodes,
 } from "@/db/schema";
+import {
+  createProfileDocument,
+  profileDocumentToFlat,
+} from "@/features/profile/profile-document";
+import { createDefaultProfileLabel } from "@/features/profile/profile-label";
 import {
   activationLockSeconds,
   normalizeActivationCode,
@@ -86,15 +93,24 @@ export async function claimQrAction(formData: FormData) {
     }
   }
 
-  const outcome = await claimQr({
+  const { outcome, createdProfileId } = await claimQr({
     activationCode: formData.get("activationCode"),
-    ownerId: session.user.id,
+    owner: {
+      email: session.user.email,
+      id: session.user.id,
+      name: session.user.name,
+    },
     profileId: selectedProfileId,
     token: parsed.data.token,
   });
 
   if (outcome !== "claimed") {
     redirect(`${tokenPath}?error=${outcome}`);
+  }
+
+  revalidatePath("/dashboard");
+  if (createdProfileId) {
+    redirect(`/profiles/${createdProfileId}/edit?moi=1`);
   }
 
   redirect(
@@ -111,15 +127,20 @@ export async function claimQrAction(formData: FormData) {
  */
 async function claimQr({
   activationCode,
-  ownerId,
+  owner,
   profileId,
   token,
 }: {
   activationCode: FormDataEntryValue | null;
-  ownerId: string;
+  owner: { email: string; id: string; name: string | null | undefined };
   profileId: string | null;
   token: string;
-}): Promise<ClaimOutcome> {
+}): Promise<{ createdProfileId: string | null; outcome: ClaimOutcome }> {
+  const ownerId = owner.id;
+  const outcome = (value: ClaimOutcome) => ({
+    createdProfileId: null,
+    outcome: value,
+  });
   return db.transaction(async (tx) => {
     const [qr] = await tx
       .select({ id: qrCodes.id })
@@ -132,7 +153,7 @@ async function claimQr({
         ),
       )
       .limit(1);
-    if (!qr) return "claim-conflict";
+    if (!qr) return outcome("claim-conflict");
 
     const [activation] = await tx
       .select({
@@ -147,16 +168,16 @@ async function claimQr({
     if (activation) {
       const checkedAt = new Date();
       if (activation.lockedUntil && activation.lockedUntil > checkedAt) {
-        return "code-locked";
+        return outcome("code-locked");
       }
       const code = normalizeActivationCode(activationCode);
       // Sai dạng (thiếu ký tự, ký tự lạ) thì chắc chắn không thể đúng: báo lại, không trừ lượt.
-      if (!code) return "code-format";
+      if (!code) return outcome("code-format");
 
       const check = await verifyActivationCode(code, activation.codeHash);
       if (check === "unavailable") {
         console.error("QR activation code hash cannot be verified", qr.id);
-        return "code-unavailable";
+        return outcome("code-unavailable");
       }
       if (check === "mismatch") {
         const failedAttempts = activation.failedAttempts + 1;
@@ -171,7 +192,7 @@ async function claimQr({
             updatedAt: checkedAt,
           })
           .where(eq(qrActivationCodes.qrCodeId, qr.id));
-        return lockSeconds ? "code-locked" : "code-invalid";
+        return outcome(lockSeconds ? "code-locked" : "code-invalid");
       }
     }
 
@@ -197,7 +218,7 @@ async function claimQr({
         ),
       )
       .returning({ id: qrCodes.id });
-    if (!claimed) return "claim-conflict";
+    if (!claimed) return outcome("claim-conflict");
 
     if (activation) {
       await tx
@@ -205,6 +226,46 @@ async function claimQr({
         .set({ failedAttempts: 0, lockedUntil: null, updatedAt: new Date() })
         .where(eq(qrActivationCodes.qrCodeId, qr.id));
     }
-    return "claimed";
+    if (profileId) return { createdProfileId: null, outcome: "claimed" as const };
+
+    // Khách mới: tạo ngay hồ sơ công khai tối thiểu (tên + email) để ai quét cũng thấy danh thiếp,
+    // không để trang "Hồ sơ chưa sẵn sàng" trong lúc khách chưa bấm Lưu.
+    const claimedAt = new Date();
+    const document = createProfileDocument({
+      avatarUrl: null,
+      bio: null,
+      company: null,
+      contactEmail: owner.email,
+      coverUrl: null,
+      linkedIn: null,
+      location: null,
+      name: owner.name?.trim() || "Chủ danh thiếp",
+      phone: null,
+      status: "published",
+      telegram: null,
+      template: "cover",
+      title: null,
+      visibleFields: defaultProfileVisibility,
+      website: null,
+      zalo: null,
+    });
+    const [created] = await tx
+      .insert(profiles)
+      .values({
+        ...profileDocumentToFlat(document),
+        documentVersion: 1,
+        ownerId,
+        profileLabel: createDefaultProfileLabel(claimedAt),
+        publishedAt: claimedAt,
+        publishedDocument: document,
+        status: "published",
+        updatedAt: claimedAt,
+      })
+      .returning({ id: profiles.id });
+    await tx
+      .update(qrCodes)
+      .set({ activeProfileId: created.id })
+      .where(eq(qrCodes.id, qr.id));
+    return { createdProfileId: created.id, outcome: "claimed" as const };
   });
 }

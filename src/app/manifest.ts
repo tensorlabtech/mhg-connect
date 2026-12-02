@@ -18,9 +18,9 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     lang: "vi",
-    name: "MHG Connect",
+    name: "Danh Thiết",
     orientation: "portrait-primary",
-    short_name: "MHG Connect",
+    short_name: "Danh Thiết",
     start_url: "/",
     theme_color: "#0a0a0a",
   };

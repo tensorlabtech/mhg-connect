@@ -413,7 +413,7 @@ function IdentityBlockView({
       {document.theme.headerLayout === "cover" ? (
         <div className="profile-cover relative">
           <Image
-            alt="Bìa hồ sơ MHG Connect"
+            alt="Bìa hồ sơ Danh Thiết"
             fill
             loading="eager"
             sizes="(max-width: 704px) calc(100vw - 2rem), 896px"

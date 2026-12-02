@@ -21,7 +21,7 @@ export async function GET(
   });
   return new Response(body, {
     headers: {
-      "Content-Disposition": `attachment; filename="mhg-connect-${token.replace(/[^a-z0-9-]/gi, "-")}.vcf"`,
+      "Content-Disposition": `attachment; filename="danh-thiet-${token.replace(/[^a-z0-9-]/gi, "-")}.vcf"`,
       "Content-Type": "text/vcard; charset=utf-8",
     },
   });

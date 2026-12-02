@@ -26,8 +26,8 @@ export async function QrActivationAuth({
           Kích hoạt mã QR
         </h1>
         <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
-          Đăng nhập để nhận quyền quản lý mã này. Sau đó, bạn có thể chọn hồ sơ
-          khách sẽ thấy khi quét.
+          Nhập tên, email và mật khẩu là xong. Danh thiếp hiện ngay cho người
+          quét, bạn bổ sung số điện thoại, ảnh sau.
         </p>
         {requiresCode ? (
           <p className="mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
@@ -39,7 +39,10 @@ export async function QrActivationAuth({
           className="mt-8 min-w-0 p-5 sm:p-6"
           aria-label="Xác thực tài khoản"
         >
-          <AuthTabs returnTo={`/q/${encodeURIComponent(token)}`} />
+          <AuthTabs
+            defaultMode="register"
+            returnTo={`/q/${encodeURIComponent(token)}?kichhoat=1`}
+          />
         </ProductSurface>
       </section>
     </main>
