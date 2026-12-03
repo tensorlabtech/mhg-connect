@@ -69,7 +69,7 @@ export default async function QrCardLayoutsPreview({
         <h2 className="font-heading text-2xl">Sáu cách trình bày danh thiếp</h2>
         <p className="mt-3 text-sm text-muted-foreground">
           Ảnh, tên, chức danh và thông tin liên hệ có vùng riêng, không chồng
-          lên QR. Logo MHG luôn cố định; doanh nghiệp được thêm logo bên cạnh.
+          lên QR. Logo Danh Thiết luôn cố định; doanh nghiệp được thêm logo bên cạnh.
         </p>
         <div className="mt-8 grid items-start gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {businessCardTemplates.map((t) => (

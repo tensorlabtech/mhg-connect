@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { QrVisualCard } from "./qr-visual-card";
 import {
+  DANH_THIET_LOGO_URL,
   MHG_LOGO_URL,
-  MHG_CARD_LOGO_URL,
 } from "@/features/enterprise/enterprise-branding";
 import { QR_CARD_DEFAULT_TAGLINE } from "./qr-card-layout";
 import { QrCardLayoutFields } from "./qr-card-layout-fields";
@@ -36,7 +36,7 @@ describe("shared business card rendering", () => {
     expect(html).toContain('data-brand-plate="logo"');
     expect(html).toContain('data-brand-plate="protection"');
     expect(html).toContain("lucide-shield-check");
-    expect(html).toContain(MHG_CARD_LOGO_URL);
+    expect(html).toContain(DANH_THIET_LOGO_URL);
     expect(html).toContain(QR_CARD_DEFAULT_TAGLINE);
     expect(html).toContain(svg);
     expect(html).not.toContain("data-placeholder");
@@ -69,7 +69,7 @@ describe("shared business card rendering", () => {
     const html = renderToStaticMarkup(
       <QrVisualCard heading="Kiểm thử" svg={svg} logoUrl={MHG_LOGO_URL} />,
     );
-    expect(html).toContain(MHG_CARD_LOGO_URL);
+    expect(html).toContain(DANH_THIET_LOGO_URL);
     expect(html).not.toContain('class="digital-card-enterprise-logo"');
   });
   it("renders profile photo framing consistently without using an old card photo", () => {
@@ -140,7 +140,7 @@ describe("shared business card rendering", () => {
         tagline=""
       />,
     );
-    expect(html).toContain(MHG_CARD_LOGO_URL);
+    expect(html).toContain(DANH_THIET_LOGO_URL);
     expect(html).toContain("/brand/enterprise.png");
     expect(html).toContain("data-fixed-mhg-logo");
     expect(html).not.toContain("bg-white");
@@ -154,7 +154,7 @@ describe("shared business card rendering", () => {
         appearance={{ showEnterpriseLogo: false }}
       />,
     );
-    expect(html).toContain(MHG_CARD_LOGO_URL);
+    expect(html).toContain(DANH_THIET_LOGO_URL);
     expect(html).not.toContain("/brand/enterprise.png");
   });
   it("prints as a square-cornered card and keeps multi-line titles", () => {
@@ -162,9 +162,15 @@ describe("shared business card rendering", () => {
       path.join(process.cwd(), "src/features/qr/digital-identity-card.css"),
       "utf8",
     );
-    expect(css).toMatch(/\.digital-identity-card\s*\{[^}]*border-radius:\s*0;/s);
-    expect(css).toMatch(/\.digital-card-title\s*\{[^}]*white-space:\s*pre-line/s);
-    expect(css).toMatch(/\.digital-card-tagline svg\s*\{[^}]*color:\s*#3fb54f/s);
+    expect(css).toMatch(
+      /\.digital-identity-card\s*\{[^}]*border-radius:\s*0;/s,
+    );
+    expect(css).toMatch(
+      /\.digital-card-title\s*\{[^}]*white-space:\s*pre-line/s,
+    );
+    expect(css).toMatch(
+      /\.digital-card-tagline svg\s*\{[^}]*color:\s*#3fb54f/s,
+    );
   });
   it("uses saved card copy, avatar and layout without replacing the QR", () => {
     const html = renderToStaticMarkup(
@@ -197,7 +203,7 @@ describe("shared business card rendering", () => {
   });
   it("uses a real alpha PNG for the fixed brand asset", () => {
     const file = readFileSync(
-      path.join(process.cwd(), "public", MHG_CARD_LOGO_URL),
+      path.join(process.cwd(), "public", DANH_THIET_LOGO_URL),
     );
     expect([...file.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
     expect(file[25]).toBe(6);

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Globe2, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { cn } from "cn";
 import {
+  DANH_THIET_LOGO_URL,
   MHG_LOGO_URL,
   MHG_CARD_LOGO_URL,
 } from "@/features/enterprise/enterprise-branding";
@@ -89,6 +90,7 @@ export function BusinessCardFace({
     logoUrl &&
     logoUrl !== MHG_LOGO_URL &&
     logoUrl !== MHG_CARD_LOGO_URL &&
+    logoUrl !== DANH_THIET_LOGO_URL &&
     logoUrl !== "/brand/mhg-airpurity-logo.png" ? (
       <span
         className="digital-card-enterprise-logo"
@@ -153,10 +155,10 @@ export function BusinessCardFace({
           <span className="digital-card-brand-pair" data-fixed-mhg-logo>
             <span className="digital-card-logo-plate" data-brand-plate="logo">
               <Image
-                alt="MHG Airpurity, logo cố định"
-                src={MHG_CARD_LOGO_URL}
-                width={1918}
-                height={820}
+                alt="Danh Thiết, logo cố định"
+                src={DANH_THIET_LOGO_URL}
+                width={720}
+                height={183}
                 unoptimized
                 className="digital-card-fixed-logo"
               />
@@ -164,9 +166,9 @@ export function BusinessCardFace({
             {edit ? edit.logo(customLogo) : customLogo}
           </span>
           <span className="digital-card-platform">
-            DANH THIẾT
+            SẢN XUẤT
             <br />
-            DIGITAL ID
+            BỞI MHG
           </span>
         </header>
         <div className="digital-card-main" data-card-composition>
