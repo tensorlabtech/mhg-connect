@@ -41,7 +41,13 @@ export function PublicProfileActions({
 
   if (inert) {
     return (
-      <div aria-hidden="true" className="profile-actions" data-preview-actions>
+      <div
+        aria-hidden="true"
+        className={
+          phone ? "profile-actions" : "profile-actions profile-actions-pair"
+        }
+        data-preview-actions
+      >
         <Button
           asChild
           className="min-w-fit flex-nowrap px-4 whitespace-nowrap"
@@ -78,7 +84,11 @@ export function PublicProfileActions({
   }
 
   return (
-    <div className="profile-actions">
+    <div
+      className={
+        phone ? "profile-actions" : "profile-actions profile-actions-pair"
+      }
+    >
       <Button
         asChild
         className="min-w-fit flex-nowrap px-4 whitespace-nowrap"

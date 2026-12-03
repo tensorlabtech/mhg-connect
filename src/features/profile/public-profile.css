@@ -703,3 +703,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Chỉ 2 nút (không có số điện thoại): chia đôi để chữ "Lưu liên hệ" không chạm mép. */
+.profile-page .profile-actions.profile-actions-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
