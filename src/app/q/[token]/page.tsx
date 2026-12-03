@@ -8,7 +8,8 @@ import { cache } from "react";
 
 import { QrStateShell } from "@/components/product/qr-state-shell";
 import { Button } from "@/components/ui/button";
-import { QrActivationAuth } from "@/features/qr/qr-activation-auth";
+import { ActivationExperience } from "@/features/qr/activation/activation-experience";
+import { defaultArtDesign, getPrintedCard } from "@/features/qr/printed-cards";
 import { QrActivationClaim } from "@/features/qr/qr-activation-claim";
 import {
   getOwnedProfiles,
@@ -24,11 +25,8 @@ import {
 import { profileDocumentToFlat } from "@/features/profile/profile-document";
 import { getPublishedProfileSnapshot } from "@/features/profile/published-profile-snapshot";
 import { getSession } from "@/lib/session";
-import { createPublicQrSvg } from "@/features/qr/create-public-qr-svg";
 import { PublicBusinessCard } from "@/features/qr/public-business-card";
 import { OwnerEditBar, ViewerJoinCta } from "@/features/qr/viewer-join-cta";
-import { digitalIdentityFromProfile } from "@/features/qr/digital-identity";
-import { getEnterpriseBrand } from "@/features/enterprise/enterprise-data";
 
 export const dynamic = "force-dynamic";
 const getQrPageData = cache(getQrByToken);
@@ -163,8 +161,20 @@ export default async function QrPage({
   if (result.qr.status === "available") {
     const activation = await getQrActivationState(result.qr.id);
     if (!session) {
+      // Khách mới quét thẻ: trang kích hoạt 3D + điền một lần là có tài khoản, có hồ sơ.
+      const printed = getPrintedCard(token);
+      const returnTo = `/q/${encodeURIComponent(token)}?kichhoat=1`;
       return (
-        <QrActivationAuth requiresCode={Boolean(activation)} token={token} />
+        <ActivationExperience
+          cardElement={printed?.element ?? null}
+          cardName={printed?.designName ?? null}
+          cardUrl={
+            printed?.imageUrl ?? `/the-mau/${defaultArtDesign(token).id}.webp`
+          }
+          loginHref={`/login?returnTo=${encodeURIComponent(returnTo)}`}
+          requiresCode={Boolean(activation)}
+          token={token}
+        />
       );
     }
 
@@ -225,27 +235,12 @@ export default async function QrPage({
   const locale = resolveProfileLocale(publishedDocument, query.lang);
   const localized = localizeProfileDocument(publishedDocument, locale);
   const flat = profileDocumentToFlat(localized);
-  const [cardSvg, brand] = await Promise.all([
-    createPublicQrSvg(token),
-    getEnterpriseBrand(result.qr.ownerId, true),
-  ]);
 
   return (
     <>
       <PublicProfile
         document={publishedDocument}
-        digitalCard={
-          <PublicBusinessCard
-            qr={result.qr}
-            identity={{
-              ...digitalIdentityFromProfile(flat),
-              location: flat.visibleFields.location ? flat.location : null,
-            }}
-            svg={cardSvg}
-            logoUrl={brand.url}
-            logoName={brand.name}
-          />
-        }
+        digitalCard={<PublicBusinessCard name={flat.name} token={token} />}
         locale={locale}
         profile={profile}
       />

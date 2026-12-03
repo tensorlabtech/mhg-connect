@@ -6,7 +6,7 @@ import QRCode from "qrcode";
 
 import { StatusBadge } from "@/components/product/status-badge";
 import { Button } from "@/components/ui/button";
-import { PrintedCardImage } from "@/features/qr/printed-card-image";
+import { PublicBusinessCard } from "@/features/qr/public-business-card";
 import { getPrintedCard } from "@/features/qr/printed-cards";
 import { CUSTOM_MIN_QUANTITY } from "@/features/orders/order-rules";
 import type { ProfileVisibility, QrCardTextStyle } from "@/db/schema/product";
@@ -139,133 +139,84 @@ function QrOwnershipCard({
       )}
     >
       <div>
-        {printed ? (
-          <>
-            <PrintedCardImage
-              caption={`Thẻ bạn đang cầm · mẫu ${printed.designName}`}
-              printed={printed}
+        <PublicBusinessCard name={profileName} token={item.publicToken} />
+        <p className="mt-3 text-center text-sm text-muted-foreground">
+          {printed
+            ? `Thẻ bạn đang cầm · ${printed.designName}`
+            : "Thẻ Danh Thiết của bạn"}
+        </p>
+        <details className="mt-6 rounded-surface bg-secondary/50 p-4">
+          <summary className="cursor-pointer text-base font-medium">
+            Đặt in thẻ theo ý bạn
+            <span className="ml-2 text-sm font-normal text-muted-foreground">
+              từ {CUSTOM_MIN_QUANTITY} thẻ
+            </span>
+          </summary>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            Đổi nền, chữ, thêm logo trên mẫu dưới đây rồi đặt in. Thẻ ở trên vẫn
+            giữ nguyên.
+          </p>
+          {ordersEnabled ? (
+            <Button asChild className="mt-4" size="sm">
+              <Link
+                href={`/orders/new?kind=own&qr=${encodeURIComponent(item.id)}`}
+              >
+                Đặt in từ {CUSTOM_MIN_QUANTITY} thẻ
+              </Link>
+            </Button>
+          ) : (
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">
+              Đặt in trực tuyến sắp mở. Lưu mẫu thẻ ở dưới, bên bán sẽ liên hệ
+              khi bạn cần in.
+            </p>
+          )}
+          <div className="mt-5">
+            <DashboardQrCardEditor
+              profileEditHref={
+                item.profileId ? `/profiles/${item.profileId}/edit` : undefined
+              }
+              qrId={item.id}
+              version={item.version}
+              appearance={item.cardAppearance}
+              identity={{
+                avatarUrl: item.profileAvatarUrl,
+                phone:
+                  item.profileVisibleFields?.phone === false
+                    ? null
+                    : item.profilePhone,
+                website:
+                  item.profileVisibleFields?.website === false
+                    ? null
+                    : item.profileWebsite,
+                title:
+                  item.profileVisibleFields?.title === false
+                    ? null
+                    : item.profileTitle,
+                company:
+                  item.profileVisibleFields?.company === false
+                    ? null
+                    : item.profileCompany,
+              }}
+              canAddLogo={item.canAddLogo}
+              enterpriseUpdatedAt={item.enterpriseUpdatedAt}
+              presets={presets}
+              downloadName={item.publicToken}
+              backgroundUrl={item.cardBackgroundUrl}
+              description={role}
+              font={item.cardFont}
+              heading={profileName}
+              location={item.profileLocation}
+              orientation={item.cardOrientation}
+              position={item.cardPosition}
+              logoUrl={item.logoUrl}
+              logoName={item.logoName}
+              svg={item.svg}
+              tagline={item.cardTagline}
+              textColor={item.cardTextColor}
+              textStyle={item.cardTextStyle}
             />
-            <details className="mt-6 rounded-surface bg-secondary/50 p-4">
-              <summary className="cursor-pointer text-base font-medium">
-                Đặt in thẻ theo ý bạn
-                <span className="ml-2 text-sm font-normal text-muted-foreground">
-                  từ {CUSTOM_MIN_QUANTITY} thẻ
-                </span>
-              </summary>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                Đổi nền, chữ, thêm logo trên mẫu dưới đây rồi đặt in. Thẻ in sẵn
-                bạn đang cầm vẫn giữ nguyên.
-              </p>
-              {ordersEnabled ? (
-                <Button asChild className="mt-4" size="sm">
-                  <Link
-                    href={`/orders/new?kind=own&qr=${encodeURIComponent(item.id)}`}
-                  >
-                    Đặt in từ {CUSTOM_MIN_QUANTITY} thẻ
-                  </Link>
-                </Button>
-              ) : (
-                <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                  Đặt in trực tuyến sắp mở. Lưu mẫu thẻ ở dưới, bên bán sẽ liên
-                  hệ khi bạn cần in.
-                </p>
-              )}
-              <div className="mt-5">
-                <DashboardQrCardEditor
-                  profileEditHref={
-                    item.profileId
-                      ? `/profiles/${item.profileId}/edit`
-                      : undefined
-                  }
-                  qrId={item.id}
-                  version={item.version}
-                  appearance={item.cardAppearance}
-                  identity={{
-                    avatarUrl: item.profileAvatarUrl,
-                    phone:
-                      item.profileVisibleFields?.phone === false
-                        ? null
-                        : item.profilePhone,
-                    website:
-                      item.profileVisibleFields?.website === false
-                        ? null
-                        : item.profileWebsite,
-                    title:
-                      item.profileVisibleFields?.title === false
-                        ? null
-                        : item.profileTitle,
-                    company:
-                      item.profileVisibleFields?.company === false
-                        ? null
-                        : item.profileCompany,
-                  }}
-                  canAddLogo={item.canAddLogo}
-                  enterpriseUpdatedAt={item.enterpriseUpdatedAt}
-                  presets={presets}
-                  downloadName={item.publicToken}
-                  backgroundUrl={item.cardBackgroundUrl}
-                  description={role}
-                  font={item.cardFont}
-                  heading={profileName}
-                  location={item.profileLocation}
-                  orientation={item.cardOrientation}
-                  position={item.cardPosition}
-                  logoUrl={item.logoUrl}
-                  logoName={item.logoName}
-                  svg={item.svg}
-                  tagline={item.cardTagline}
-                  textColor={item.cardTextColor}
-                  textStyle={item.cardTextStyle}
-                />
-              </div>
-            </details>
-          </>
-        ) : (
-          <DashboardQrCardEditor
-            profileEditHref={
-              item.profileId ? `/profiles/${item.profileId}/edit` : undefined
-            }
-            qrId={item.id}
-            version={item.version}
-            appearance={item.cardAppearance}
-            identity={{
-              avatarUrl: item.profileAvatarUrl,
-              phone:
-                item.profileVisibleFields?.phone === false
-                  ? null
-                  : item.profilePhone,
-              website:
-                item.profileVisibleFields?.website === false
-                  ? null
-                  : item.profileWebsite,
-              title:
-                item.profileVisibleFields?.title === false
-                  ? null
-                  : item.profileTitle,
-              company:
-                item.profileVisibleFields?.company === false
-                  ? null
-                  : item.profileCompany,
-            }}
-            canAddLogo={item.canAddLogo}
-            enterpriseUpdatedAt={item.enterpriseUpdatedAt}
-            presets={presets}
-            downloadName={item.publicToken}
-            backgroundUrl={item.cardBackgroundUrl}
-            description={role}
-            font={item.cardFont}
-            heading={profileName}
-            location={item.profileLocation}
-            orientation={item.cardOrientation}
-            position={item.cardPosition}
-            logoUrl={item.logoUrl}
-            logoName={item.logoName}
-            svg={item.svg}
-            tagline={item.cardTagline}
-            textColor={item.cardTextColor}
-            textStyle={item.cardTextStyle}
-          />
-        )}
+          </div>
+        </details>
       </div>
 
       <section className="flex min-h-80 flex-col p-6 sm:p-8">

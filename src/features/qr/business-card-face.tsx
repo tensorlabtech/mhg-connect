@@ -152,24 +152,11 @@ export function BusinessCardFace({
         <div className="qr-card-sheen" aria-hidden="true" />
         {edit?.background}
         <header className="digital-card-header">
-          <span className="digital-card-brand-pair" data-fixed-mhg-logo>
-            <span className="digital-card-logo-plate" data-brand-plate="logo">
-              <Image
-                alt="Danh Thiết, logo cố định"
-                src={DANH_THIET_LOGO_URL}
-                width={720}
-                height={183}
-                unoptimized
-                className="digital-card-fixed-logo"
-              />
+          {edit || customLogo ? (
+            <span className="digital-card-brand-pair" data-brand-plate="logo">
+              {edit ? edit.logo(customLogo) : customLogo}
             </span>
-            {edit ? edit.logo(customLogo) : customLogo}
-          </span>
-          <span className="digital-card-platform">
-            SẢN XUẤT
-            <br />
-            BỞI MHG
-          </span>
+          ) : null}
         </header>
         <div className="digital-card-main" data-card-composition>
           <div className="digital-card-identity" data-card-copy>

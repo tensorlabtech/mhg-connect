@@ -1,43 +1,48 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PublicBusinessCard } from "./public-business-card";
+import {
+  ART_CARD_DESIGNS,
+  ELEMENT_GENERATES,
+  defaultArtDesign,
+  getPrintedCard,
+} from "./printed-cards";
 
-const svg =
-  '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="white" /></svg>';
-
-describe("public profile 3D business card", () => {
-  it("shows the same saved card design as the dashboard", () => {
+describe("public profile 3D business card (thẻ dọc)", () => {
+  it("shows the exact pre-printed card the owner holds", async () => {
     const html = renderToStaticMarkup(
-      <PublicBusinessCard
-        qr={{
-          cardAppearance: { finish: "signature", copy: { name: "Tên trên thẻ" } },
-          cardBackgroundUrl: "/brand/card-backgrounds/dat-nuoc-sen-doc.jpg",
-          cardFont: "manrope",
-          cardOrientation: "portrait",
-          cardPosition: "left",
-          cardTagline: "Bảo vệ khỏi virus, vi khuẩn và nấm",
-          cardTextColor: null,
-          cardTextStyle: "shadow",
-        }}
-        identity={{
-          name: "Nguyễn Văn Thanh",
-          title: "Ủy viên Đoàn Chủ tịch\nTrưởng ban Dân tộc và Tôn giáo",
-          company: "Ủy ban Trung ương MTTQ Việt Nam",
-          location: "Hà Nội",
-        }}
-        svg={svg}
-      />,
+      await PublicBusinessCard({
+        name: "Nguyễn Văn An",
+        token: "LL26-W3F4-JPAT",
+      }),
     );
-    expect(html).toContain('data-card-orientation="portrait"');
-    expect(html).toContain('data-card-position="left"');
-    expect(html).toContain("dat-nuoc-sen-doc.jpg");
-    expect(html).toContain("Tên trên thẻ");
-    expect(html).toContain("Trưởng ban Dân tộc và Tôn giáo");
-    expect(html).toContain("Hà Nội");
+    expect(html).toContain("/the-in-san/LL26-W3F4-JPAT.webp");
     expect(html).toContain("data-card-interactive");
-    expect(html).toContain("max-w-sm");
+    expect(html).not.toContain("digital-card-brand-pair");
+  });
+  it("falls back to a portrait art card carrying this code's own QR", async () => {
+    const html = renderToStaticMarkup(
+      await PublicBusinessCard({ name: "Khách", token: "KHONG-IN-SAN" }),
+    );
+    const design = defaultArtDesign("KHONG-IN-SAN");
+    expect(html).toContain(`/the-mau/${design.id}.webp`);
+    expect(html).toContain("<svg");
+    expect(html).toContain(`Sắc ${design.element}`);
+    expect(html).toContain("QUÉT ĐỂ KẾT NỐI");
+  });
+  it("covers the five elements with two paintings each and the generating cycle", () => {
+    const count = new Map<string, number>();
+    for (const d of ART_CARD_DESIGNS)
+      count.set(d.element, (count.get(d.element) ?? 0) + 1);
+    expect([...count.values()]).toEqual([2, 2, 2, 2, 2]);
+    expect(ELEMENT_GENERATES.Kim).toBe("Thủy");
+    expect(ELEMENT_GENERATES.Thổ).toBe("Kim");
+    expect(getPrintedCard("LL26-W3F4-JPAT")?.element).toBeTruthy();
+    expect(defaultArtDesign("ABC")).toEqual(defaultArtDesign("ABC"));
   });
   it("keeps the card's own link colour inside themed profile pages", () => {
     const css = readFileSync(

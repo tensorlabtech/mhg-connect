@@ -1,7 +1,9 @@
 "use server";
 
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
+import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
@@ -13,7 +15,10 @@ import {
   qrActivationCodes,
   qrClaimRateLimits,
   qrCodes,
+  user,
 } from "@/db/schema";
+import { auth } from "@/lib/auth";
+import { uploadProfileMedia } from "@/lib/profile-media-storage";
 import {
   createProfileDocument,
   profileDocumentToFlat,
@@ -129,11 +134,14 @@ async function claimQr({
   activationCode,
   owner,
   profileId,
+  seed,
   token,
 }: {
   activationCode: FormDataEntryValue | null;
   owner: { email: string; id: string; name: string | null | undefined };
   profileId: string | null;
+  /** Thông tin khách nhập ngay ở trang kích hoạt, đưa luôn vào hồ sơ đầu tiên. */
+  seed?: { avatarUrl: string | null; phone: string | null };
   token: string;
 }): Promise<{ createdProfileId: string | null; outcome: ClaimOutcome }> {
   const ownerId = owner.id;
@@ -233,7 +241,7 @@ async function claimQr({
     // không để trang "Hồ sơ chưa sẵn sàng" trong lúc khách chưa bấm Lưu.
     const claimedAt = new Date();
     const document = createProfileDocument({
-      avatarUrl: null,
+      avatarUrl: seed?.avatarUrl ?? null,
       bio: null,
       company: null,
       contactEmail: owner.email,
@@ -241,7 +249,7 @@ async function claimQr({
       linkedIn: null,
       location: null,
       name: owner.name?.trim() || "Chủ danh thiếp",
-      phone: null,
+      phone: seed?.phone ?? null,
       status: "published",
       telegram: null,
       template: "cover",
@@ -270,4 +278,171 @@ async function claimQr({
       .where(eq(qrCodes.id, qr.id));
     return { createdProfileId: created.id, outcome: "claimed" as const };
   });
+}
+
+export type ActivationSignupState = {
+  error: string | null;
+  emailExists?: boolean;
+  fields?: Partial<
+    Record<
+      | "name"
+      | "phone"
+      | "email"
+      | "password"
+      | "birthDate"
+      | "consent"
+      | "activationCode",
+      string
+    >
+  >;
+};
+
+const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const signupSchema = z.object({
+  token: z.string().trim().min(1).max(160),
+  name: z.string().trim().min(2, "Nhập họ và tên (ít nhất 2 chữ).").max(80),
+  phone: z
+    .string()
+    .trim()
+    .regex(
+      /^(\+?84|0)[0-9 .-]{8,13}$/,
+      "Số điện thoại chưa đúng (vd 0912 345 678).",
+    ),
+  birthDate: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày sinh chưa đúng.")
+    .refine((v) => {
+      const y = Number(v.slice(0, 4));
+      return y >= 1920 && y <= new Date().getFullYear() - 6;
+    }, "Ngày sinh chưa đúng.")
+    .or(z.literal("")),
+  email: z.email("Email chưa đúng (vd ten@gmail.com).").max(160),
+  password: z
+    .string()
+    .min(8, "Mật khẩu ít nhất 8 ký tự.")
+    .max(128, "Mật khẩu tối đa 128 ký tự."),
+  consent: z.literal("on", { error: "Hãy đồng ý điều khoản để kích hoạt." }),
+});
+
+/**
+ * Kích hoạt thẻ một bước cho khách mới (chưa có tài khoản): nhập tên, số điện thoại, ngày sinh, email,
+ * mật khẩu, ảnh → tạo tài khoản, đăng nhập, nhận mã, tạo hồ sơ công khai có sẵn tên, số, ảnh.
+ * Kiểm mã còn trống TRƯỚC khi tạo tài khoản, nên mỗi mã trống chỉ dẫn tới tối đa một tài khoản mới.
+ */
+export async function activateWithSignupAction(
+  _prev: ActivationSignupState,
+  formData: FormData,
+): Promise<ActivationSignupState> {
+  const parsed = signupSchema.safeParse({
+    token: formData.get("token"),
+    name: formData.get("name") ?? "",
+    phone: formData.get("phone") ?? "",
+    birthDate: formData.get("birthDate") ?? "",
+    email: String(formData.get("email") ?? "")
+      .trim()
+      .toLowerCase(),
+    password: formData.get("password") ?? "",
+    consent: formData.get("consent") ?? "",
+  });
+  if (!parsed.success) {
+    const fields: ActivationSignupState["fields"] = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0] as keyof NonNullable<
+        ActivationSignupState["fields"]
+      >;
+      if (key && !fields[key]) fields[key] = issue.message;
+    }
+    return { error: "Kiểm tra lại các ô được đánh dấu.", fields };
+  }
+  const { token, name, phone, birthDate, email, password } = parsed.data;
+
+  const [qr] = await db
+    .select({
+      id: qrCodes.id,
+      status: qrCodes.status,
+      ownerId: qrCodes.ownerId,
+    })
+    .from(qrCodes)
+    .where(eq(qrCodes.publicToken, token))
+    .limit(1);
+  if (!qr || qr.status !== "available" || qr.ownerId) {
+    return { error: "Mã thẻ này đã được kích hoạt hoặc không còn dùng được." };
+  }
+  const [lot] = await db
+    .select({ qrCodeId: qrActivationCodes.qrCodeId })
+    .from(qrActivationCodes)
+    .where(eq(qrActivationCodes.qrCodeId, qr.id))
+    .limit(1);
+  if (lot && !normalizeActivationCode(formData.get("activationCode"))) {
+    return {
+      error: "Nhập mã kích hoạt in trong bao bì.",
+      fields: { activationCode: "Mã kích hoạt gồm chữ và số in trong bao bì." },
+    };
+  }
+
+  const avatar = formData.get("avatar");
+  const avatarFile = avatar instanceof File && avatar.size > 0 ? avatar : null;
+  if (
+    avatarFile &&
+    (!AVATAR_TYPES.includes(avatarFile.type) ||
+      avatarFile.size > 5 * 1024 * 1024)
+  ) {
+    return { error: "Ảnh cần là JPG, PNG hoặc WebP, nhỏ hơn 5 MB." };
+  }
+
+  let userId: string;
+  try {
+    const created = await auth.api.signUpEmail({
+      body: { email, name, password },
+      headers: await headers(),
+    });
+    userId = created.user.id;
+  } catch (error) {
+    if (
+      error instanceof APIError &&
+      /exist/i.test(String(error.body?.code ?? error.message))
+    ) {
+      return {
+        emailExists: true,
+        error: "Email này đã có tài khoản. Đăng nhập để kích hoạt thẻ.",
+        fields: { email: "Email này đã có tài khoản." },
+      };
+    }
+    console.error("activation signup failed", error);
+    return { error: "Chưa tạo được tài khoản. Thử lại sau ít phút." };
+  }
+
+  if (birthDate) {
+    await db
+      .update(user)
+      .set({ birthDate })
+      .where(eq(user.id, userId))
+      .catch(() => undefined);
+  }
+  let avatarUrl: string | null = null;
+  if (avatarFile) {
+    try {
+      avatarUrl = (await uploadProfileMedia(avatarFile, "avatar")).url;
+    } catch (error) {
+      console.error("activation avatar upload failed", error);
+    }
+  }
+
+  const { outcome, createdProfileId } = await claimQr({
+    activationCode: formData.get("activationCode"),
+    owner: { email, id: userId, name },
+    profileId: null,
+    seed: { avatarUrl, phone: phone.replace(/[ .-]/g, "") },
+    token,
+  });
+  const tokenPath = `/q/${encodeURIComponent(token)}`;
+  if (outcome !== "claimed") {
+    // Tài khoản đã tạo và đã đăng nhập: trang mã hiện bước nhận mã kèm lý do.
+    redirect(`${tokenPath}?error=${outcome}`);
+  }
+  revalidatePath("/dashboard");
+  redirect(
+    createdProfileId ? `/profiles/${createdProfileId}/edit?moi=1` : tokenPath,
+  );
 }

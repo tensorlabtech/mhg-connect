@@ -1,61 +1,42 @@
-import type { qrCodes } from "@/db/schema";
-import type { DigitalIdentity } from "./digital-identity-card";
+import { ArtCardFace } from "./art-card-face";
+import { createArtCardQrSvg } from "./create-public-qr-svg";
+import { defaultArtDesign, getPrintedCard } from "./printed-cards";
 import { QrInteractiveSurface } from "./qr-interactive-surface";
-import { QrVisualCard } from "./qr-visual-card";
-
-type QrCardRow = Pick<
-  typeof qrCodes.$inferSelect,
-  | "cardAppearance"
-  | "cardBackgroundUrl"
-  | "cardFont"
-  | "cardOrientation"
-  | "cardPosition"
-  | "cardTagline"
-  | "cardTextColor"
-  | "cardTextStyle"
->;
 
 /**
- * Danh thiếp 3D trên trang hồ sơ công khai: dùng đúng thiết kế thẻ chính đã lưu ở dashboard
- * (nền, khổ, bố cục, bề mặt, phông, chữ trên thẻ), chỉ khác là chỉ xem, không sửa.
+ * Danh thiếp 3D (thẻ dọc) trên trang hồ sơ công khai và bảng quản lý: đúng tấm thẻ in sẵn khách đang cầm;
+ * chưa có thẻ in sẵn thì dùng thẻ tranh dọc mặc định với mã QR của chính mã này.
  */
-export function PublicBusinessCard({
-  qr,
-  identity,
-  svg,
-  logoUrl,
-  logoName,
+export async function PublicBusinessCard({
+  name,
+  token,
 }: {
-  qr: QrCardRow;
-  identity: DigitalIdentity;
-  svg: string;
-  logoUrl?: string;
-  logoName?: string;
+  name: string;
+  token: string;
 }) {
-  const portrait = qr.cardOrientation === "portrait";
+  const printed = getPrintedCard(token);
+  const design = defaultArtDesign(token);
+  const svg = printed ? null : await createArtCardQrSvg(token);
   return (
-    <div
-      className={portrait ? "mx-auto w-full max-w-sm" : "mx-auto w-full"}
-      data-public-business-card
-    >
-      <QrInteractiveSurface label={`Danh thiếp 3D ${identity.name}`}>
-        <QrVisualCard
-          heading={identity.name}
-          identity={identity}
-          location={identity.location}
-          appearance={qr.cardAppearance}
-          // Trang công khai không cần proxy cùng origin (chỉ dùng khi xuất ảnh), nên dùng thẳng ảnh nền đã lưu.
-          backgroundUrl={qr.cardBackgroundUrl}
-          font={qr.cardFont}
-          orientation={qr.cardOrientation}
-          position={qr.cardPosition}
-          tagline={qr.cardTagline}
-          textColor={qr.cardTextColor}
-          textStyle={qr.cardTextStyle}
-          logoUrl={logoUrl}
-          logoName={logoName}
-          svg={svg}
-        />
+    <div className="mx-auto w-full max-w-[19rem]" data-public-business-card>
+      <QrInteractiveSurface label={`Danh thiếp 3D ${name}`}>
+        {printed ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            alt={`Danh thiếp ${name}, thẻ in sẵn mẫu ${printed.designName}`}
+            className="block h-auto w-full rounded-[4.4cqw] select-none"
+            draggable={false}
+            height={669}
+            src={printed.imageUrl}
+            width={420}
+          />
+        ) : (
+          <ArtCardFace
+            design={design}
+            label={`Danh thiếp ${name}`}
+            svg={svg ?? ""}
+          />
+        )}
       </QrInteractiveSurface>
     </div>
   );

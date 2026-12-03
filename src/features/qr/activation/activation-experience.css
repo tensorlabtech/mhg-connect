@@ -1,0 +1,369 @@
+.activation-page {
+  --act-ink: #f6f1e3;
+  --act-gold: #e8c46a;
+  --act-green: #1f7a3d;
+  min-height: 100dvh;
+  background: radial-gradient(
+      120% 70% at 50% 0%,
+      #1d4a2e 0%,
+      #0b2416 45%,
+      #06140c 100%
+    )
+    fixed;
+  color: var(--act-ink);
+  overflow-x: clip;
+}
+.activation-hero {
+  position: relative;
+  display: grid;
+  height: 100svh;
+  min-height: 34rem;
+  place-items: end center;
+  padding: 0 1rem max(2.2rem, env(safe-area-inset-bottom));
+}
+.activation-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.activation-fallback {
+  position: absolute;
+  inset: 8% 0 34%;
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+}
+.activation-fallback img:first-child {
+  width: min(80vw, 26rem);
+}
+.activation-fallback-card {
+  width: min(42vw, 13rem);
+  border-radius: 0.8rem;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+}
+.activation-hero-copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  width: min(100%, 26rem);
+  text-align: center;
+}
+.activation-maker {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--act-gold);
+}
+.activation-lead {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: rgb(246 241 227 / 0.86);
+  text-wrap: balance;
+}
+.activation-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 3.5rem;
+  margin-top: 0.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f6d98a, #e2b54d);
+  color: #1d2b12;
+  font-size: 1.08rem;
+  font-weight: 800;
+  box-shadow:
+    0 14px 34px rgb(226 181 77 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.6);
+  cursor: pointer;
+  transition: transform 160ms ease;
+}
+.activation-cta:active {
+  transform: scale(0.97);
+}
+.activation-cta svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.activation-login,
+.activation-login-line a,
+.activation-error a {
+  color: var(--act-gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.activation-login {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.95rem;
+}
+.activation-scroll-cue {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 50%;
+  width: 1.3rem;
+  height: 1.3rem;
+  translate: -50% 0;
+  opacity: 0.55;
+  animation: activation-bob 1.8s ease-in-out infinite;
+}
+@keyframes activation-bob {
+  50% {
+    translate: -50% 6px;
+  }
+}
+.activation-intro {
+  display: grid;
+  gap: 1.1rem;
+  width: min(100% - 2rem, 34rem);
+  margin: 0 auto;
+  padding: 4.5rem 0 2rem;
+  scroll-margin-top: 1rem;
+}
+.activation-intro-row {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  align-items: start;
+  gap: 0.9rem;
+}
+.activation-intro-row svg {
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0.6rem;
+  border-radius: 999px;
+  background: rgb(232 196 106 / 0.14);
+  color: var(--act-gold);
+}
+.activation-intro-row p {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: rgb(246 241 227 / 0.88);
+}
+.activation-intro-row b {
+  color: var(--act-ink);
+}
+.activation-element {
+  justify-self: center;
+  margin: 0.4rem 0 0;
+  padding: 0.45rem 1rem;
+  border: 1px solid rgb(232 196 106 / 0.35);
+  border-radius: 999px;
+  color: var(--act-gold);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.activation-form-wrap {
+  padding: 1rem 1rem 4rem;
+  scroll-margin-top: 0.5rem;
+}
+.activation-form {
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 30rem);
+  margin: 0 auto;
+  padding: 1.6rem 1.25rem 1.4rem;
+  border: 1px solid rgb(246 241 227 / 0.12);
+  border-radius: 1.6rem;
+  background: rgb(246 241 227 / 0.06);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.35);
+}
+.activation-form h2 {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.activation-form-sub {
+  margin: -0.4rem 0 0.2rem;
+  color: rgb(246 241 227 / 0.7);
+  font-size: 0.95rem;
+}
+.activation-photo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  cursor: pointer;
+}
+.activation-photo-ring {
+  display: grid;
+  width: 4.6rem;
+  height: 4.6rem;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border: 2px dashed rgb(232 196 106 / 0.6);
+  border-radius: 999px;
+  color: var(--act-gold);
+}
+.activation-photo-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.activation-photo-ring svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.activation-photo-text {
+  display: grid;
+  font-weight: 700;
+}
+.activation-photo-text small,
+.activation-field-label small {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: rgb(246 241 227 / 0.6);
+}
+.activation-field {
+  display: grid;
+  gap: 0.4rem;
+}
+.activation-field-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.activation-field input,
+.activation-password {
+  width: 100%;
+  min-height: 3.1rem;
+  border: 1px solid rgb(246 241 227 / 0.22);
+  border-radius: 0.9rem;
+  background: rgb(6 20 12 / 0.55);
+  color: var(--act-ink);
+  font-size: 1rem;
+  color-scheme: dark;
+}
+.activation-field input {
+  padding: 0 0.95rem;
+}
+.activation-field input:focus-visible,
+.activation-password:focus-within {
+  outline: 2px solid var(--act-gold);
+  outline-offset: 1px;
+}
+.activation-password {
+  display: flex;
+  align-items: center;
+}
+.activation-password input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none !important;
+  background: transparent;
+}
+.activation-password button {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: rgb(246 241 227 / 0.7);
+}
+.activation-password button svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.activation-field[data-invalid="true"] input,
+.activation-field[data-invalid="true"] .activation-password {
+  border-color: #ff8a7a;
+}
+.activation-field-error {
+  color: #ffb1a5;
+  font-size: 0.85rem;
+}
+.activation-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.activation-consent input {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex: none;
+  accent-color: var(--act-gold);
+}
+.activation-consent a {
+  color: var(--act-gold);
+  text-decoration: underline;
+}
+.activation-error {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.8rem;
+  background: rgb(255 120 100 / 0.12);
+  color: #ffc5bb;
+  font-size: 0.92rem;
+}
+.activation-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f6d98a, #e2b54d);
+  color: #1d2b12;
+  font-size: 1.08rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.activation-submit:disabled {
+  opacity: 0.7;
+}
+.activation-submit svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.activation-login-line {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: rgb(246 241 227 / 0.7);
+}
+@media (min-width: 900px) {
+  .activation-hero {
+    place-items: end start;
+    padding-left: 8vw;
+    padding-bottom: 4.5rem;
+  }
+  .activation-hero-copy {
+    justify-items: start;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activation-scroll-cue {
+    animation: none;
+  }
+}
+/* Màn hình thấp (iPhone SE…): gọn khối chữ để chừa chỗ cho chữ 3D và tấm thẻ. */
+@media (max-height: 600px) {
+  .activation-lead {
+    display: none;
+  }
+  .activation-hero-copy {
+    gap: 0.5rem;
+  }
+}

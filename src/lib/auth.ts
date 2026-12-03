@@ -40,6 +40,11 @@ export const auth = betterAuth({
         input: false,
         required: false,
       },
+      birthDate: {
+        type: "string",
+        input: false,
+        required: false,
+      },
     },
   },
   rateLimit: {

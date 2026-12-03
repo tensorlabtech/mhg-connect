@@ -141,6 +141,13 @@
       "when": 1794617219530,
       "tag": "0019_card_orders_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796309912525,
+      "tag": "0020_user_birth_date",
+      "breakpoints": true
     }
   ]
 }

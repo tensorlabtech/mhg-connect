@@ -17,6 +17,8 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
   role: text("role").default("user").notNull(),
+  /** Ngày sinh khách tự nhập lúc kích hoạt thẻ (YYYY-MM-DD), không hiển thị công khai. */
+  birthDate: text("birth_date"),
   createdAt: authTimestamp("created_at").defaultNow().notNull(),
   updatedAt: authTimestamp("updated_at").defaultNow().notNull(),
 });

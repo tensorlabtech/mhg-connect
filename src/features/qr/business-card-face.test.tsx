@@ -33,10 +33,10 @@ describe("shared business card rendering", () => {
       />,
     );
     expect(html).not.toContain("Gốc");
-    expect(html).toContain('data-brand-plate="logo"');
     expect(html).toContain('data-brand-plate="protection"');
     expect(html).toContain("lucide-shield-check");
-    expect(html).toContain(DANH_THIET_LOGO_URL);
+    // 03/12/2026: thẻ ngang không còn tấm logo Danh Thiết cố định.
+    expect(html).not.toContain(DANH_THIET_LOGO_URL);
     expect(html).toContain(QR_CARD_DEFAULT_TAGLINE);
     expect(html).toContain(svg);
     expect(html).not.toContain("data-placeholder");
@@ -69,7 +69,8 @@ describe("shared business card rendering", () => {
     const html = renderToStaticMarkup(
       <QrVisualCard heading="Kiểm thử" svg={svg} logoUrl={MHG_LOGO_URL} />,
     );
-    expect(html).toContain(DANH_THIET_LOGO_URL);
+    // 03/12/2026: thẻ ngang không còn tấm logo Danh Thiết cố định.
+    expect(html).not.toContain(DANH_THIET_LOGO_URL);
     expect(html).not.toContain('class="digital-card-enterprise-logo"');
   });
   it("renders profile photo framing consistently without using an old card photo", () => {
@@ -140,9 +141,10 @@ describe("shared business card rendering", () => {
         tagline=""
       />,
     );
-    expect(html).toContain(DANH_THIET_LOGO_URL);
+    // 03/12/2026: thẻ ngang không còn tấm logo Danh Thiết cố định.
+    expect(html).not.toContain(DANH_THIET_LOGO_URL);
     expect(html).toContain("/brand/enterprise.png");
-    expect(html).toContain("data-fixed-mhg-logo");
+    expect(html).toContain('data-brand-plate="logo"');
     expect(html).not.toContain("bg-white");
   });
   it("allows hiding only the optional enterprise logo, not MHG", () => {
@@ -154,7 +156,8 @@ describe("shared business card rendering", () => {
         appearance={{ showEnterpriseLogo: false }}
       />,
     );
-    expect(html).toContain(DANH_THIET_LOGO_URL);
+    // 03/12/2026: thẻ ngang không còn tấm logo Danh Thiết cố định.
+    expect(html).not.toContain(DANH_THIET_LOGO_URL);
     expect(html).not.toContain("/brand/enterprise.png");
   });
   it("prints as a square-cornered card and keeps multi-line titles", () => {
