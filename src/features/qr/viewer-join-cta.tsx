@@ -51,3 +51,29 @@ export function ViewerJoinCta({ signedIn }: { signedIn: boolean }) {
     </aside>
   );
 }
+
+/** Chủ thẻ tự quét thẻ của mình: lối tắt sửa hồ sơ và về trang quản lý. */
+export function OwnerEditBar({ profileId }: { profileId: string }) {
+  return (
+    <aside
+      aria-label="Đây là danh thiếp của bạn"
+      className="sticky bottom-3 z-40 mx-auto mt-8 mb-6 flex w-[min(100%-2rem,32rem)] items-center justify-between gap-3 rounded-full bg-neutral-950/95 py-2 pr-2 pl-5 text-sm text-neutral-50 shadow-[0_12px_30px_-12px_rgb(0_0_0/0.7)] ring-1 ring-white/15 backdrop-blur"
+    >
+      <span className="min-w-0 truncate">Đây là danh thiếp của bạn</span>
+      <span className="flex shrink-0 gap-2">
+        <a
+          className="inline-flex min-h-11 items-center rounded-full px-4 font-medium text-neutral-200 hover:bg-white/10"
+          href="/dashboard"
+        >
+          Quản lý
+        </a>
+        <a
+          className="inline-flex min-h-11 items-center rounded-full bg-neutral-50 px-4 font-medium text-neutral-950 hover:bg-white"
+          href={`/profiles/${encodeURIComponent(profileId)}/edit`}
+        >
+          Sửa hồ sơ
+        </a>
+      </span>
+    </aside>
+  );
+}

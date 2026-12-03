@@ -27,7 +27,7 @@ const steps = [
   {
     icon: LayoutDashboard,
     title: "Quản lý thẻ và đặt in",
-    text: "Bấm mũi tên góc trên bên trái để về trang quản lý: xem thẻ bạn đang cầm, số lượt quét, và đặt in thẻ theo ý bạn từ 4 thẻ.",
+    text: "Bấm mũi tên ← ở góc trên bên trái để về trang quản lý: xem thẻ bạn đang cầm và số lượt quét.",
   },
 ] as const;
 
@@ -45,7 +45,10 @@ export function ProfileWelcomeGuide() {
   const last = step === steps.length - 1;
   return (
     <Dialog onOpenChange={setOpen} open={open}>
-      <DialogContent className="max-w-md">
+      <DialogContent
+        className="max-w-md"
+        onInteractOutside={(event) => event.preventDefault()}
+      >
         <DialogHeader>
           <span className="mb-2 inline-flex size-11 items-center justify-center rounded-full bg-secondary text-gold">
             <Icon aria-hidden="true" className="size-5" />
@@ -68,9 +71,23 @@ export function ProfileWelcomeGuide() {
           ))}
         </div>
         <DialogFooter className="gap-2 sm:justify-between">
-          <Button onClick={() => setOpen(false)} type="button" variant="ghost">
-            Bỏ qua
-          </Button>
+          {step > 0 ? (
+            <Button
+              onClick={() => setStep(step - 1)}
+              type="button"
+              variant="ghost"
+            >
+              Quay lại
+            </Button>
+          ) : (
+            <Button
+              onClick={() => setOpen(false)}
+              type="button"
+              variant="ghost"
+            >
+              Bỏ qua
+            </Button>
+          )}
           <Button
             onClick={() => (last ? setOpen(false) : setStep(step + 1))}
             type="button"

@@ -213,10 +213,12 @@ export function PublicProfile({
             {identityActions ? null : actions}
             {digitalCard ? (
               <details className="my-6 print:hidden">
-                <summary className="w-fit cursor-pointer rounded-control px-3 py-2 text-sm font-medium text-gold focus-visible:ring-2 focus-visible:ring-ring/60">
+                <summary className="mx-auto flex min-h-11 w-fit cursor-pointer items-center rounded-full border border-gold/40 px-5 text-sm font-medium text-gold select-none focus-visible:ring-2 focus-visible:ring-ring/60">
                   Xem danh thiếp 3D
                 </summary>
-                <div className="mx-auto mt-5 mb-8 max-w-xl">{digitalCard}</div>
+                <div className="mx-auto mt-5 mb-8 max-w-xl select-none">
+                  {digitalCard}
+                </div>
               </details>
             ) : null}
             <div className="profile-blocks">
@@ -446,7 +448,7 @@ function IdentityBlockView({
             />
           ) : null}
           <AvatarFallback className="font-heading text-3xl">
-            {(name || "MH").slice(0, 2).toUpperCase()}
+            {nameInitials(name)}
           </AvatarFallback>
         </Avatar>
         {isWikipedia && inlineEditing ? (
@@ -663,7 +665,11 @@ function IdentityBlockView({
               {(
                 editor
                   ? visibleFields.title && visibleFields.company
-                  : Boolean(shownTitle && shownCompany)
+                  : Boolean(
+                      shownTitle &&
+                      shownCompany &&
+                      `${shownTitle} ${shownCompany}`.length <= 34,
+                    )
               ) ? (
                 <span aria-hidden="true">·</span>
               ) : null}
@@ -1346,4 +1352,13 @@ function updateSocialValue(
         : block,
     ),
   } as ProfileDocument;
+}
+
+/** "Nguyễn Minh Anh" → "NA": chữ đầu của từ đầu và từ cuối trong tên. */
+function nameInitials(name: string | null | undefined) {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "DT";
+  const first = words[0][0] ?? "";
+  const last = words.length > 1 ? (words[words.length - 1][0] ?? "") : "";
+  return (first + last).toLocaleUpperCase("vi-VN");
 }

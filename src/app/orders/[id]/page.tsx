@@ -1,14 +1,12 @@
 import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { ProductHeader } from "@/components/product/product-header";
-import {
-  ProductPage,
-  ProductSurface,
-} from "@/components/product/product-page";
+import { ProductPage, ProductSurface } from "@/components/product/product-page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +22,7 @@ import {
 import { getOrderForUser } from "@/features/orders/order-service";
 import { createPaymentQrDataUri } from "@/features/orders/payment-qr";
 import { getSeller } from "@/features/policies/seller";
+import { ordersEnabled } from "@/lib/runtime-env";
 import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +48,7 @@ export default async function OrderPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (!ordersEnabled) redirect("/dashboard");
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const session = await requireSession("/orders");
   if (!z.uuid().safeParse(id).success) notFound();
@@ -137,7 +137,10 @@ export default async function OrderPage({
                     value={formatVnd(deposit)}
                   />
                 ) : null}
-                <Row label="Đã thanh toán" value={formatVnd(order.amountPaid)} />
+                <Row
+                  label="Đã thanh toán"
+                  value={formatVnd(order.amountPaid)}
+                />
                 {unpaid ? (
                   <Row
                     label="Cần chuyển lần này"

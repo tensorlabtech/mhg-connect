@@ -42,7 +42,11 @@ export function PublicProfileActions({
   if (inert) {
     return (
       <div aria-hidden="true" className="profile-actions" data-preview-actions>
-        <Button asChild className="min-w-0 flex-nowrap px-3" size="lg">
+        <Button
+          asChild
+          className="min-w-fit flex-nowrap px-4 whitespace-nowrap"
+          size="lg"
+        >
           <span>
             <Download /> {labels.saveContact}
           </span>
@@ -50,7 +54,7 @@ export function PublicProfileActions({
         {phone ? (
           <Button
             asChild
-            className="min-w-0 flex-nowrap px-3"
+            className="min-w-fit flex-nowrap px-4 whitespace-nowrap"
             size="lg"
             variant="secondary"
           >
@@ -61,7 +65,7 @@ export function PublicProfileActions({
         ) : null}
         <Button
           asChild
-          className="min-w-0 flex-nowrap px-3"
+          className="min-w-fit flex-nowrap px-4 whitespace-nowrap"
           size="lg"
           variant="secondary"
         >
@@ -75,7 +79,11 @@ export function PublicProfileActions({
 
   return (
     <div className="profile-actions">
-      <Button asChild className="min-w-0 flex-nowrap px-3" size="lg">
+      <Button
+        asChild
+        className="min-w-fit flex-nowrap px-4 whitespace-nowrap"
+        size="lg"
+      >
         <a
           aria-label={labels.saveContact}
           download
@@ -87,7 +95,7 @@ export function PublicProfileActions({
       {phone ? (
         <Button
           asChild
-          className="min-w-0 flex-nowrap px-3"
+          className="min-w-fit flex-nowrap px-4 whitespace-nowrap"
           size="lg"
           variant="secondary"
         >
@@ -97,7 +105,7 @@ export function PublicProfileActions({
         </Button>
       ) : null}
       <Button
-        className="min-w-0 flex-nowrap px-3"
+        className="min-w-fit flex-nowrap px-4 whitespace-nowrap"
         onClick={shareProfile}
         size="lg"
         variant="secondary"

@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, LockKeyhole, RefreshCw } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { cache } from "react";
 
@@ -25,7 +26,7 @@ import { getPublishedProfileSnapshot } from "@/features/profile/published-profil
 import { getSession } from "@/lib/session";
 import { createPublicQrSvg } from "@/features/qr/create-public-qr-svg";
 import { PublicBusinessCard } from "@/features/qr/public-business-card";
-import { ViewerJoinCta } from "@/features/qr/viewer-join-cta";
+import { OwnerEditBar, ViewerJoinCta } from "@/features/qr/viewer-join-cta";
 import { digitalIdentityFromProfile } from "@/features/qr/digital-identity";
 import { getEnterpriseBrand } from "@/features/enterprise/enterprise-data";
 
@@ -72,14 +73,16 @@ export async function generateMetadata({
     description,
     openGraph: {
       description,
-      images: [
-        {
-          alt: "Danh Thiết — Kết nối sản phẩm với con người",
-          height: 630,
-          url: "/og-image.png",
-          width: 1200,
-        },
-      ],
+      images: profile.avatarUrl
+        ? [{ alt: profile.name, url: profile.avatarUrl }]
+        : [
+            {
+              alt: "Danh Thiết — Kết nối sản phẩm với con người",
+              height: 630,
+              url: "/og-image.png",
+              width: 1200,
+            },
+          ],
       locale: "vi_VN",
       siteName: "Danh Thiết",
       title: profile.name.trim() || "Hồ sơ",
@@ -90,7 +93,7 @@ export async function generateMetadata({
     twitter: {
       card: "summary_large_image",
       description,
-      images: ["/og-image.png"],
+      images: [profile.avatarUrl || "/og-image.png"],
       title: profile.name.trim() || "Hồ sơ",
     },
   };
@@ -108,6 +111,11 @@ export default async function QrPage({
   const result = await getQrPageData(token);
 
   if (!result) {
+    // Khách gõ tay mã in trên thẻ: chữ thường, thừa khoảng trắng, thiếu gạch nối.
+    const canonical = canonicalQrToken(token);
+    if (canonical && canonical !== token && (await getQrPageData(canonical))) {
+      redirect(`/q/${encodeURIComponent(canonical)}`);
+    }
     return (
       <QrStateShell
         actions={
@@ -208,9 +216,11 @@ export default async function QrPage({
   }
 
   const userAgent = (await headers()).get("user-agent");
-  after(async () => {
-    await recordScan(result.qr.id, userAgent).catch(() => undefined);
-  });
+  if (!isOwner) {
+    after(async () => {
+      await recordScan(result.qr.id, userAgent).catch(() => undefined);
+    });
+  }
   const profile = { ...result.profile, publicToken: token };
   const locale = resolveProfileLocale(publishedDocument, query.lang);
   const localized = localizeProfileDocument(publishedDocument, locale);
@@ -239,7 +249,24 @@ export default async function QrPage({
         locale={locale}
         profile={profile}
       />
-      {isOwner ? null : <ViewerJoinCta signedIn={Boolean(session)} />}
+      {isOwner ? (
+        <OwnerEditBar profileId={result.profile.id} />
+      ) : (
+        <ViewerJoinCta signedIn={Boolean(session)} />
+      )}
     </>
   );
+}
+
+function canonicalQrToken(raw: string) {
+  let value = raw;
+  try {
+    value = decodeURIComponent(raw);
+  } catch {
+    // giữ nguyên nếu không giải mã được
+  }
+  value = value.replace(/\s+/g, "").toUpperCase();
+  if (/^[A-Z0-9]{12}$/.test(value))
+    value = value.replace(/(.{4})(.{4})(.{4})/, "$1-$2-$3");
+  return value || null;
 }

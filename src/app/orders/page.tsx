@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { ProductHeader } from "@/components/product/product-header";
 import {
@@ -13,6 +14,7 @@ import {
   orderStatusLabels,
 } from "@/features/orders/order-rules";
 import { getOrdersForUser } from "@/features/orders/order-service";
+import { ordersEnabled } from "@/lib/runtime-env";
 import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +22,7 @@ export const dynamic = "force-dynamic";
 const dateFormatter = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium" });
 
 export default async function OrdersPage() {
+  if (!ordersEnabled) redirect("/dashboard");
   const session = await requireSession("/orders");
   const orders = await getOrdersForUser(session.user.id);
 

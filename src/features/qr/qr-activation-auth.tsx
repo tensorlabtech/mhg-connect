@@ -20,7 +20,7 @@ export async function QrActivationAuth({
       {printed ? (
         <PrintedCardImage
           caption="Thẻ bạn đang cầm"
-          className="order-first max-w-[15rem] lg:order-1 lg:mx-0 lg:max-w-[17rem]"
+          className="order-first max-w-[10.5rem] sm:max-w-[15rem] lg:order-1 lg:mx-0 lg:max-w-[17rem]"
           printed={printed}
         />
       ) : (

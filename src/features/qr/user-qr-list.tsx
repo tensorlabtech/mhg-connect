@@ -24,7 +24,7 @@ import {
   type QrCardPreset,
 } from "@/features/qr/qr-card-presets";
 import { getEnterpriseBrand } from "@/features/enterprise/enterprise-data";
-import { runtimeEnv } from "@/lib/runtime-env";
+import { ordersEnabled, runtimeEnv } from "@/lib/runtime-env";
 
 type QrItem = {
   activatedAt: Date | null;
@@ -156,13 +156,20 @@ function QrOwnershipCard({
                 Đổi nền, chữ, thêm logo trên mẫu dưới đây rồi đặt in. Thẻ in sẵn
                 bạn đang cầm vẫn giữ nguyên.
               </p>
-              <Button asChild className="mt-4" size="sm">
-                <Link
-                  href={`/orders/new?kind=own&qr=${encodeURIComponent(item.id)}`}
-                >
-                  Đặt in từ {CUSTOM_MIN_QUANTITY} thẻ
-                </Link>
-              </Button>
+              {ordersEnabled ? (
+                <Button asChild className="mt-4" size="sm">
+                  <Link
+                    href={`/orders/new?kind=own&qr=${encodeURIComponent(item.id)}`}
+                  >
+                    Đặt in từ {CUSTOM_MIN_QUANTITY} thẻ
+                  </Link>
+                </Button>
+              ) : (
+                <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                  Đặt in trực tuyến sắp mở. Lưu mẫu thẻ ở dưới, bên bán sẽ liên
+                  hệ khi bạn cần in.
+                </p>
+              )}
               <div className="mt-5">
                 <DashboardQrCardEditor
                   profileEditHref={

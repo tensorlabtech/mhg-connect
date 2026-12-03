@@ -52,7 +52,7 @@ export async function QrActivationClaim({
       {printed ? (
         <PrintedCardImage
           caption="Thẻ bạn đang cầm"
-          className="order-first max-w-[15rem] lg:order-1 lg:mx-0 lg:max-w-[17rem]"
+          className="order-first max-w-[10.5rem] sm:max-w-[15rem] lg:order-1 lg:mx-0 lg:max-w-[17rem]"
           printed={printed}
         />
       ) : (
@@ -69,8 +69,11 @@ export async function QrActivationClaim({
           Kích hoạt mã QR
         </h1>
         <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
-          Chọn hồ sơ khách sẽ thấy khi quét mã. Bạn luôn có thể đổi hồ sơ này
-          sau.
+          {activation
+            ? "Nhập mã kích hoạt 8 ký tự in bên trong bao bì để nhận thẻ này."
+            : autoClaim && !profiles.length && !error
+              ? "Đang tạo danh thiếp của bạn, chỉ mất vài giây."
+              : "Chọn hồ sơ khách sẽ thấy khi quét mã. Bạn luôn có thể đổi hồ sơ này sau."}
         </p>
         <ProductSurface className="mt-8 min-w-0 p-5 sm:p-6">
           <div>

@@ -3,7 +3,7 @@
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -26,34 +26,53 @@ export function AuthForm({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [duplicateEmail, setDuplicateEmail] = useState(false);
+  // Chỉ cho gửi khi trang đã sẵn sàng: gửi sớm lúc mạng chậm sẽ thành gửi form thô của trình duyệt.
+  const ready = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
   const idPrefix = `auth-${mode}`;
+
+  function validate(form: HTMLFormElement) {
+    const data = new FormData(form);
+    const errors: Record<string, string> = {};
+    if (mode === "register" && !String(data.get("name") ?? "").trim())
+      errors.name = "Hãy nhập họ và tên để hiện trên danh thiếp.";
+    const emailValue = String(data.get("email") ?? "").trim();
+    if (!emailValue) errors.email = "Hãy nhập email.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue))
+      errors.email = "Email chưa đúng dạng, ví dụ ten@gmail.com.";
+    const passwordValue = String(data.get("password") ?? "");
+    if (!passwordValue) errors.password = "Hãy nhập mật khẩu.";
+    else if (mode === "register" && passwordValue.length < 8)
+      errors.password = "Mật khẩu cần ít nhất 8 ký tự.";
+    if (mode === "register" && data.get("consent") !== "on")
+      errors.consent = "Hãy đánh dấu đồng ý với điều khoản để tiếp tục.";
+    setFieldErrors(errors);
+    const first = Object.keys(errors)[0];
+    if (first) {
+      const target = form.querySelector<HTMLElement>(`#${idPrefix}-${first}`);
+      target?.focus();
+      target?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    return !first;
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     setError("");
+    setDuplicateEmail(false);
+    if (!validate(event.currentTarget)) return;
     setPending(true);
     const email = String(formData.get("email") ?? "")
       .trim()
       .toLowerCase();
     const password = String(formData.get("password") ?? "");
     const fullName = String(formData.get("name") ?? "").trim();
-
-    if (mode === "register" && formData.has("passwordConfirmation")) {
-      const confirmation = String(formData.get("passwordConfirmation") ?? "");
-      if (password !== confirmation) {
-        setError("Mật khẩu xác nhận chưa khớp.");
-        setPending(false);
-        return;
-      }
-      if (formData.get("consent") !== "on") {
-        setError(
-          "Hãy đọc và đánh dấu đồng ý với điều khoản và chính sách bảo mật.",
-        );
-        setPending(false);
-        return;
-      }
-    }
 
     try {
       const response =
@@ -66,10 +85,18 @@ export function AuthForm({
             });
 
       if (response.error) {
+        const exists =
+          mode === "register" &&
+          /exist|already/i.test(
+            `${response.error.code ?? ""} ${response.error.message ?? ""}`,
+          );
+        setDuplicateEmail(exists);
         setError(
           mode === "login"
             ? "Email hoặc mật khẩu chưa đúng. Vui lòng thử lại."
-            : "Chưa thể tạo tài khoản. Email có thể đã được sử dụng.",
+            : exists
+              ? "Email này đã có tài khoản. Hãy đăng nhập bằng email này."
+              : "Chưa thể tạo tài khoản. Vui lòng kiểm tra lại và thử lần nữa.",
         );
         setPending(false);
         return;
@@ -90,10 +117,23 @@ export function AuthForm({
   const otherHref = `${mode === "login" ? "/register" : "/login"}?returnTo=${encodeURIComponent(returnTo)}`;
 
   return (
-    <form className="grid gap-6" onSubmit={submit}>
+    <form className="grid gap-6" method="post" noValidate onSubmit={submit}>
       {error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+        <Alert role="alert" variant="destructive">
+          <AlertDescription>
+            {error}
+            {duplicateEmail ? (
+              <>
+                {" "}
+                <Link
+                  className="font-medium underline underline-offset-4"
+                  href={`/login?returnTo=${encodeURIComponent(returnTo)}`}
+                >
+                  Đăng nhập
+                </Link>
+              </>
+            ) : null}
+          </AlertDescription>
         </Alert>
       ) : null}
       {mode === "register" ? (
@@ -104,9 +144,21 @@ export function AuthForm({
             id={`${idPrefix}-name`}
             maxLength={80}
             name="name"
+            aria-describedby={
+              fieldErrors.name ? `${idPrefix}-name-error` : undefined
+            }
+            aria-invalid={fieldErrors.name ? true : undefined}
             placeholder="Nguyễn Văn A"
             required
           />
+          {fieldErrors.name ? (
+            <p
+              className="text-sm leading-5 text-destructive"
+              id={`${idPrefix}-name-error`}
+            >
+              {fieldErrors.name}
+            </p>
+          ) : null}
           <p className="text-xs leading-5 text-muted-foreground">
             Tên này hiện trên danh thiếp khi người khác quét mã.
           </p>
@@ -118,10 +170,23 @@ export function AuthForm({
           autoComplete="email"
           id={`${idPrefix}-email`}
           name="email"
+          aria-describedby={
+            fieldErrors.email ? `${idPrefix}-email-error` : undefined
+          }
+          aria-invalid={fieldErrors.email ? true : undefined}
+          inputMode="email"
           placeholder="ban@example.com"
           required
           type="email"
         />
+        {fieldErrors.email ? (
+          <p
+            className="text-sm leading-5 text-destructive"
+            id={`${idPrefix}-email-error`}
+          >
+            {fieldErrors.email}
+          </p>
+        ) : null}
       </div>
       <div className="grid gap-2">
         <Label htmlFor={`${idPrefix}-password`}>Mật khẩu</Label>
@@ -134,6 +199,10 @@ export function AuthForm({
             id={`${idPrefix}-password`}
             minLength={8}
             name="password"
+            aria-describedby={
+              fieldErrors.password ? `${idPrefix}-password-error` : undefined
+            }
+            aria-invalid={fieldErrors.password ? true : undefined}
             placeholder={mode === "login" ? "Nhập mật khẩu" : "Ít nhất 8 ký tự"}
             required
             type={showPassword ? "text" : "password"}
@@ -152,36 +221,57 @@ export function AuthForm({
             )}
           </button>
         </div>
-        {mode === "register" ? (
+        {fieldErrors.password ? (
+          <p
+            className="text-sm leading-5 text-destructive"
+            id={`${idPrefix}-password-error`}
+          >
+            {fieldErrors.password}
+          </p>
+        ) : mode === "register" ? (
           <p className="text-xs leading-5 text-muted-foreground">
             Dùng ít nhất 8 ký tự.
           </p>
         ) : null}
       </div>
       {mode === "register" ? (
-        <label className="flex items-start gap-3 text-sm leading-6">
-          <input
-            className="mt-1 size-4 shrink-0 accent-current"
-            id={`${idPrefix}-consent`}
-            name="consent"
-            required
-            type="checkbox"
-          />
-          <span>
-            {REGISTER_CONSENT_LABEL}{" "}
-            <Link
-              className="font-medium underline underline-offset-4"
-              href="/chinh-sach"
-              target="_blank"
+        <div className="grid gap-2">
+          <label className="flex items-start gap-3 text-sm leading-6">
+            <input
+              aria-describedby={
+                fieldErrors.consent ? `${idPrefix}-consent-error` : undefined
+              }
+              aria-invalid={fieldErrors.consent ? true : undefined}
+              className="mt-0.5 size-6 shrink-0 accent-current"
+              id={`${idPrefix}-consent`}
+              name="consent"
+              required
+              type="checkbox"
+            />
+            <span>
+              {REGISTER_CONSENT_LABEL}{" "}
+              <Link
+                className="font-medium underline underline-offset-4"
+                href="/chinh-sach"
+                target="_blank"
+              >
+                Xem nội dung
+              </Link>
+            </span>
+          </label>
+          {fieldErrors.consent ? (
+            <p
+              className="text-sm leading-5 text-destructive"
+              id={`${idPrefix}-consent-error`}
             >
-              Xem nội dung
-            </Link>
-          </span>
-        </label>
+              {fieldErrors.consent}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       <Button
         className="mt-2 w-full"
-        disabled={pending}
+        disabled={pending || !ready}
         size="lg"
         type="submit"
       >
@@ -207,4 +297,8 @@ export function AuthForm({
       ) : null}
     </form>
   );
+}
+
+function noopSubscribe() {
+  return () => undefined;
 }

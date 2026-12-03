@@ -164,7 +164,7 @@ export function BusinessCardFace({
             {edit ? edit.logo(customLogo) : customLogo}
           </span>
           <span className="digital-card-platform">
-            MHG CONNECT
+            DANH THIẾT
             <br />
             DIGITAL ID
           </span>

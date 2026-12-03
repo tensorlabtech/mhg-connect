@@ -152,6 +152,15 @@ export function EditableText({
       className={cn("profile-editable", multiline && "is-multiline", className)}
       contentEditable={locked ? false : "plaintext-only"}
       data-editable={k}
+      inputMode={
+        /(phone|zalo|whatsapp)$/.test(k)
+          ? "tel"
+          : /contactEmail$/.test(k)
+            ? "email"
+            : /website$/.test(k)
+              ? "url"
+              : undefined
+      }
       data-placeholder={api.translating && original ? original : placeholder}
       onBlur={(event) => {
         const text = event.currentTarget.innerText.replace(/\n+$/, "");

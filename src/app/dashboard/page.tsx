@@ -20,6 +20,7 @@ import {
   getOwnedQr,
   getPublishedProfilesForQrAssignment,
 } from "@/features/qr/qr-data";
+import { ordersEnabled } from "@/lib/runtime-env";
 import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -81,12 +82,16 @@ export default async function DashboardPage({
                       <Plus /> Tạo hồ sơ
                     </Link>
                   </Button>
-                  <Button asChild variant="secondary">
-                    <Link href="/orders/new">Đặt in thẻ</Link>
-                  </Button>
-                  <Button asChild variant="outline">
-                    <Link href="/orders">Đơn của tôi</Link>
-                  </Button>
+                  {ordersEnabled ? (
+                    <>
+                      <Button asChild variant="secondary">
+                        <Link href="/orders/new">Đặt in thẻ</Link>
+                      </Button>
+                      <Button asChild variant="outline">
+                        <Link href="/orders">Đơn của tôi</Link>
+                      </Button>
+                    </>
+                  ) : null}
                   {session.user.role === "admin" ? (
                     <Button asChild variant="outline">
                       <Link href="/admin">Vận hành QR</Link>

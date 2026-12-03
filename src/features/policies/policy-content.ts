@@ -34,7 +34,7 @@ export const policies: Policy[] = [
       {
         heading: "Thẻ, mã QR và mã kích hoạt",
         items: [
-          "Mỗi thẻ có một mã QR riêng. Thẻ mới đi kèm một mã kích hoạt in bên trong bao bì; người nhập đúng mã này đầu tiên trở thành người quản lý thẻ.",
+          "Mỗi thẻ có một mã QR riêng. Nếu bao bì có in mã kích hoạt thì người nhập đúng mã đó trở thành người quản lý thẻ; thẻ không kèm mã kích hoạt thì người đầu tiên tạo tài khoản từ mã QR trở thành người quản lý. Hãy kích hoạt ngay khi nhận thẻ.",
           "Hãy giữ kín mã kích hoạt cho tới khi kích hoạt xong. Nếu mất mã, liên hệ để được xác minh và cấp mã mới.",
           "Nhập sai mã kích hoạt nhiều lần liên tiếp thì thẻ bị tạm khoá trong một thời gian để chống dò mã.",
           "Sau khi kích hoạt, bất kỳ ai quét mã QR đều xem được hồ sơ bạn đã đăng mà không cần đăng nhập.",

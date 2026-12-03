@@ -226,7 +226,8 @@ async function claimQr({
         .set({ failedAttempts: 0, lockedUntil: null, updatedAt: new Date() })
         .where(eq(qrActivationCodes.qrCodeId, qr.id));
     }
-    if (profileId) return { createdProfileId: null, outcome: "claimed" as const };
+    if (profileId)
+      return { createdProfileId: null, outcome: "claimed" as const };
 
     // Khách mới: tạo ngay hồ sơ công khai tối thiểu (tên + email) để ai quét cũng thấy danh thiếp,
     // không để trang "Hồ sơ chưa sẵn sàng" trong lúc khách chưa bấm Lưu.
@@ -255,7 +256,8 @@ async function claimQr({
         ...profileDocumentToFlat(document),
         documentVersion: 1,
         ownerId,
-        profileLabel: createDefaultProfileLabel(claimedAt),
+        profileLabel:
+          owner.name?.trim() || createDefaultProfileLabel(claimedAt),
         publishedAt: claimedAt,
         publishedDocument: document,
         status: "published",

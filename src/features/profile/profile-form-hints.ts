@@ -138,6 +138,8 @@ export function withFormTemplate(document: ProfileDocument): ProfileDocument {
   if (getArticleBlock(document)) return document;
   const blocks = [...document.blocks];
   const bioIndex = blocks.findIndex((block) => block.type === "bio");
-  blocks.splice(bioIndex >= 0 ? bioIndex + 1 : 1, 0, createTemplateArticle());
+  // Liên hệ và mạng xã hội đứng ngay sau tên; mục tiểu sử mẫu (không bắt buộc) xuống cuối.
+  void bioIndex;
+  blocks.push(createTemplateArticle());
   return { ...document, blocks: blocks as ProfileBlock[] };
 }

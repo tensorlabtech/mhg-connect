@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { ProductHeader } from "@/components/product/product-header";
 import {
@@ -14,6 +15,7 @@ import { ORDER_CONSENT_TEXT } from "@/features/policies/policy-content";
 import { getQrCardPresets } from "@/features/qr/qr-card-preset-data";
 import { groupQrCardPresets } from "@/features/qr/qr-card-presets";
 import { getOwnedQr } from "@/features/qr/qr-data";
+import { ordersEnabled } from "@/lib/runtime-env";
 import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,7 @@ export default async function NewOrderPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (!ordersEnabled) redirect("/dashboard");
   const query = await searchParams;
   const session = await requireSession("/orders/new");
   const [owned, presets] = await Promise.all([
