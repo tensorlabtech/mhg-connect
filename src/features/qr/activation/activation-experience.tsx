@@ -17,6 +17,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -144,7 +145,25 @@ export function ActivationExperience({
     startTransition(() => formAction(data));
   }
 
-  const err = state.fields ?? {};
+  // Gõ lại ô nào thì lời báo lỗi của ô đó ẩn ngay, không đợi bấm Kích hoạt lần nữa.
+  const [fixed, setFixed] = useState<{
+    forState: ActivationSignupState | null;
+    names: string[];
+  }>({ forState: null, names: [] });
+  const fixedNow = fixed.forState === state ? fixed.names : [];
+  const err = Object.fromEntries(
+    Object.entries(state.fields ?? {}).filter(([k]) => !fixedNow.includes(k)),
+  ) as NonNullable<ActivationSignupState["fields"]>;
+  function onFieldInput(name: string) {
+    if (!name || fixedNow.includes(name)) return;
+    setFixed({ forState: state, names: [...fixedNow, name] });
+  }
+  // Trước khi trang chạy xong JS, nút Kích hoạt khoá lại; form luôn gửi POST, mật khẩu không bao giờ lên đường dẫn.
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
 
   return (
     <main className="activation-page">
@@ -206,7 +225,13 @@ export function ActivationExperience({
         className="activation-form-wrap"
         id="kich-hoat"
       >
-        <form className="activation-form" noValidate onSubmit={submit}>
+        <form
+          action={formAction}
+          className="activation-form"
+          noValidate
+          onInput={(e) => onFieldInput((e.target as HTMLInputElement).name)}
+          onSubmit={submit}
+        >
           <h2 id="kich-hoat-title">Kích hoạt thẻ</h2>
           <p className="activation-form-sub">
             Điền một lần là xong. Danh thiếp của bạn hiện ngay cho người quét.
@@ -332,7 +357,7 @@ export function ActivationExperience({
 
           <button
             className="activation-submit"
-            disabled={pending}
+            disabled={pending || !hydrated}
             type="submit"
           >
             {pending ? (
@@ -353,6 +378,8 @@ export function ActivationExperience({
     </main>
   );
 }
+
+const noopSubscribe = () => () => undefined;
 
 function Field({
   children,

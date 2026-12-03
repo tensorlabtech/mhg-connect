@@ -381,7 +381,11 @@ export async function activateWithSignupAction(
     };
   }
 
-  const avatar = formData.get("avatar");
+  const picked = formData.get("avatar");
+  const avatar =
+    picked instanceof File && picked.size > 0
+      ? picked
+      : formData.get("avatarPick");
   const avatarFile = avatar instanceof File && avatar.size > 0 ? avatar : null;
   if (
     avatarFile &&
