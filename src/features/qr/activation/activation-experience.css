@@ -367,3 +367,27 @@
     gap: 0.5rem;
   }
 }
+
+/* Trang chủ: hai lối đăng nhập, tạo tài khoản ngay dưới nút chính. */
+.home-auth-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  width: 100%;
+}
+.home-auth-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 3rem;
+  border: 1px solid rgb(246 241 227 / 0.22);
+  border-radius: 999px;
+  background: rgb(246 241 227 / 0.06);
+  color: var(--act-ink);
+  font-weight: 700;
+}
+.home-auth-link svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
