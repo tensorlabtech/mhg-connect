@@ -9,7 +9,7 @@ const runtime = globalThis.process?.["env"] ?? {};
 const isProductionBuild = runtime["NEXT_PHASE"] === "phase-production-build";
 
 /** Mở trang đặt in cho khách. Chỉ bật khi đã có giá và đủ thông tin bên bán. */
-export const ordersEnabled = runtime["ORDERS_ENABLED"] === "true";
+export const ordersEnabled = runtime["ORDERS_ENABLED"] !== "false";
 
 export const runtimeEnv = {
   databaseUrl: runtime["DATABASE_URL"],

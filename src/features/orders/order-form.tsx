@@ -26,6 +26,7 @@ import {
   minQuantity,
   ORDER_KINDS,
   ORDER_MAX_QUANTITY,
+  PRICE_PER_CARD,
   orderKindLabels,
 } from "@/features/orders/order-rules";
 
@@ -33,7 +34,8 @@ const initial: OrderFormState = {};
 
 const kindHints: Record<CardOrderKind, string> = {
   own: "In nhiều tấm của cùng một thẻ bạn đang dùng, theo đúng thiết kế bạn đã chỉnh.",
-  retail: "Thẻ in sẵn theo mẫu của Lộc Lá, mua từ một tấm. Nhận thẻ rồi quét để kích hoạt.",
+  retail:
+    "Thẻ in sẵn theo mẫu của Lộc Lá, mua từ một tấm. Nhận thẻ rồi quét để kích hoạt.",
   team: "Dùng thiết kế của bạn (có logo riêng) cho nhiều người; mỗi thẻ một mã QR riêng.",
 };
 
@@ -58,7 +60,9 @@ export function OrderForm({
   const [quantity, setQuantity] = useState(String(minQuantity(defaultKind)));
   const kept = state.values ?? {};
   // Lần gửi lỗi nào cũng dựng lại ô nhập với giá trị khách đã gõ.
-  const round = state.message ? `${state.message}-${kept.recipientName}` : "new";
+  const round = state.message
+    ? `${state.message}-${kept.recipientName}`
+    : "new";
   const min = minQuantity(kind);
   const count = Number(quantity);
   const deposit = depositPercentFor(kind, Number.isFinite(count) ? count : 0);
@@ -195,9 +199,20 @@ export function OrderForm({
           type="number"
           value={quantity}
         />
+        {count > 0 && count < min ? (
+          <p className="text-sm leading-5 text-destructive" role="alert">
+            Thẻ in theo thiết kế riêng đặt tối thiểu {min} tấm.
+          </p>
+        ) : null}
+        <p className="text-sm leading-6 text-foreground" data-order-price>
+          Đơn giá {PRICE_PER_CARD.toLocaleString("vi-VN")}đ/thẻ
+          {count >= min
+            ? ` · Tạm tính ${(count * PRICE_PER_CARD).toLocaleString("vi-VN")}đ`
+            : ""}
+        </p>
         <p className="text-xs leading-5 text-muted-foreground" data-order-rule>
           {kind === "retail"
-            ? "Thẻ lẻ đặt từ 1 tấm."
+            ? "Thẻ in sẵn đặt từ 1 tấm, gửi đi ngay khi nhận tiền."
             : `Thẻ in theo thiết kế riêng đặt tối thiểu ${min} tấm.`}{" "}
           {deposit < 100
             ? `Đơn từ ${DEPOSIT_FROM_QUANTITY} tấm: đặt cọc ${DEPOSIT_PERCENT}% để bắt đầu in, trả phần còn lại trước khi giao.`

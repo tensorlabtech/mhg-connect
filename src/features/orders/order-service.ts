@@ -21,6 +21,7 @@ import {
   canMoveStatus,
   depositPercentFor,
   isValidQuantity,
+  orderTotal,
   ORDERS_PER_HOUR,
   statusAfterPayment,
 } from "@/features/orders/order-rules";
@@ -34,11 +35,7 @@ import { randomReadableCode } from "@/features/qr/activation-code";
 export class OrderError extends Error {
   constructor(
     public reason:
-      | "conflict"
-      | "invalid"
-      | "not-found"
-      | "not-owner"
-      | "rate-limit",
+      "conflict" | "invalid" | "not-found" | "not-owner" | "rate-limit",
   ) {
     super(reason);
   }
@@ -69,7 +66,11 @@ const publicColumns = {
 
 function isUniqueViolation(error: unknown) {
   let current = error;
-  for (let depth = 0; current && typeof current === "object" && depth < 5; depth += 1) {
+  for (
+    let depth = 0;
+    current && typeof current === "object" && depth < 5;
+    depth += 1
+  ) {
     if ((current as { code?: unknown }).code === "23505") return true;
     current = (current as { cause?: unknown }).cause;
   }
@@ -126,7 +127,10 @@ export async function createCardOrder(input: NewCardOrder) {
       .from(qrCodes)
       .where(
         and(
-          eq(qrCodes.id, input.qrCodeId ?? "00000000-0000-0000-0000-000000000000"),
+          eq(
+            qrCodes.id,
+            input.qrCodeId ?? "00000000-0000-0000-0000-000000000000",
+          ),
           eq(qrCodes.ownerId, input.userId),
           eq(qrCodes.status, "active"),
         ),
@@ -146,6 +150,9 @@ export async function createCardOrder(input: NewCardOrder) {
           consentAt: new Date(),
           consentText: input.consentText,
           depositPercent: depositPercentFor(input.kind, input.quantity),
+          // Giá niêm yết: khách thấy ngay tổng tiền, bên bán gọi xác nhận và gửi thông tin chuyển khoản.
+          status: "awaiting-payment",
+          total: orderTotal(input.quantity),
           kind: input.kind,
           note: input.note,
           presetId,
@@ -293,7 +300,10 @@ export async function syncOrderPayment(id: string) {
   ).catch(() => null);
   // Số tiền đã nhận chỉ tăng, không bao giờ bị hạ xuống theo câu trả lời từ bên ngoài.
   if (!remote || remote.paidAmount <= order.amountPaid) return false;
-  const status = statusAfterPayment({ ...order, amountPaid: remote.paidAmount });
+  const status = statusAfterPayment({
+    ...order,
+    amountPaid: remote.paidAmount,
+  });
   await db
     .update(cardOrders)
     .set({

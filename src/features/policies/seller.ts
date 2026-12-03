@@ -8,10 +8,12 @@ import { runtimeEnv } from "@/lib/runtime-env";
  */
 export function getSeller() {
   return {
-    address: runtimeEnv.sellerAddress || null,
-    email: runtimeEnv.sellerEmail || null,
-    hotline: runtimeEnv.sellerHotline || null,
-    name: runtimeEnv.sellerName || "MaiHoa Group",
-    taxCode: runtimeEnv.sellerTaxCode || null,
+    address:
+      runtimeEnv.sellerAddress ||
+      "Số 43 biệt thự 2, khu đô thị Pháp Vân - Tứ Hiệp, P. Yên Sở, TP. Hà Nội",
+    email: runtimeEnv.sellerEmail || "info@maihoagroup.vn",
+    hotline: runtimeEnv.sellerHotline || "0986 602 288 · CSKH 1900 868 683",
+    name: runtimeEnv.sellerName || "Tập đoàn Mai Hoa (MaiHoa Group)",
+    taxCode: runtimeEnv.sellerTaxCode || "0106480028",
   };
 }

@@ -27,7 +27,10 @@ import { requireAdmin, requireSession } from "@/lib/session";
  * Kết quả trả về form. Khi lỗi, gửi lại những gì khách đã nhập để form không bị xoá trắng
  * (React tự đặt lại form sau mỗi lần gửi).
  */
-export type OrderFormState = { message?: string; values?: Record<string, string> };
+export type OrderFormState = {
+  message?: string;
+  values?: Record<string, string>;
+};
 
 const keptFields = [
   "consent",
@@ -157,13 +160,25 @@ export async function refreshOrderPaymentAction(formData: FormData) {
   redirect(`/orders/${order.id}?checked=1`);
 }
 
+/** Ô tiền gõ kiểu Việt Nam: "200.000", "200,000", "200 000 đ" đều là hai trăm nghìn đồng. */
+function moneySchema(min: number) {
+  return z.preprocess(
+    (value) =>
+      // Số âm giữ nguyên để bị từ chối.
+      typeof value === "string" && !value.trim().startsWith("-")
+        ? value.replace(/[^\d]/g, "")
+        : value,
+    z.coerce.number().int().min(min).max(50_000_000_000),
+  );
+}
+
 const adminSchema = z.discriminatedUnion("op", [
   z.object({
-    amount: z.coerce.number().int().min(0).max(50_000_000_000),
+    amount: moneySchema(0),
     op: z.literal("total"),
   }),
   z.object({
-    amount: z.coerce.number().int().min(1).max(50_000_000_000),
+    amount: moneySchema(1),
     op: z.literal("payment"),
   }),
   z.object({ op: z.literal("status"), status: z.enum(cardOrderStatuses) }),

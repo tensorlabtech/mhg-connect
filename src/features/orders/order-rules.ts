@@ -9,6 +9,12 @@ export const CUSTOM_MIN_QUANTITY = 4;
 export const DEPOSIT_FROM_QUANTITY = 50;
 export const DEPOSIT_PERCENT = 50;
 export const ORDERS_PER_HOUR = 5;
+/** Giá một thẻ Danh Thiết (in sẵn hoặc in theo thiết kế riêng), đồng. */
+export const PRICE_PER_CARD = 150_000;
+
+export function orderTotal(quantity: number) {
+  return quantity * PRICE_PER_CARD;
+}
 
 export const orderKindLabels: Record<CardOrderKind, string> = {
   own: "In thẻ của tôi",

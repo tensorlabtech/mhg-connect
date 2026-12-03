@@ -1,13 +1,12 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+
+import { ConfirmSubmitButton } from "@/features/orders/confirm-submit-button";
 import { z } from "zod";
 
 import { ProductHeader } from "@/components/product/product-header";
-import {
-  ProductPage,
-  ProductSurface,
-} from "@/components/product/product-page";
+import { ProductPage, ProductSurface } from "@/components/product/product-page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -183,13 +182,15 @@ export default async function AdminOrderPage({
                       defaultValue={order.total ?? undefined}
                       id="order-total"
                       inputMode="numeric"
-                      min={0}
                       name="amount"
+                      placeholder="Ví dụ 600.000"
                       required
-                      type="number"
+                      type="text"
                     />
                   </div>
-                  <Button type="submit">Lưu báo giá</Button>
+                  <ConfirmSubmitButton question="Báo giá cho khách: {so}?">
+                    Lưu báo giá
+                  </ConfirmSubmitButton>
                 </form>
               ) : null}
               {canRecord ? (
@@ -206,16 +207,18 @@ export default async function AdminOrderPage({
                     <Input
                       id="order-payment"
                       inputMode="numeric"
-                      max={(order.total ?? 0) - order.amountPaid}
-                      min={1}
                       name="amount"
+                      placeholder="Ví dụ 600.000"
                       required
-                      type="number"
+                      type="text"
                     />
                   </div>
-                  <Button type="submit" variant="secondary">
+                  <ConfirmSubmitButton
+                    question="Ghi nhận đã nhận {so}? Không sửa lại được."
+                    variant="secondary"
+                  >
                     Ghi nhận đã nhận tiền
-                  </Button>
+                  </ConfirmSubmitButton>
                 </form>
               ) : null}
               {order.hasOnlinePayment && canRecord ? (
@@ -239,18 +242,26 @@ export default async function AdminOrderPage({
                     {hidden}
                     <input name="op" type="hidden" value="status" />
                     <input name="status" type="hidden" value={next} />
-                    <Button
-                      type="submit"
-                      variant={next === "cancelled" ? "ghost" : "secondary"}
+                    <ConfirmSubmitButton
+                      question={
+                        next === "cancelled"
+                          ? order.amountPaid > 0
+                            ? `Huỷ đơn đã thu ${order.amountPaid.toLocaleString("vi-VN")} đ? Nhớ hoàn tiền cho khách. Không hoàn tác được.`
+                            : "Huỷ đơn này? Không hoàn tác được."
+                          : `Chuyển đơn sang "${moveLabels[next] ?? orderStatusLabels[next]}"?`
+                      }
+                      variant={
+                        next === "cancelled" ? "destructive" : "secondary"
+                      }
                     >
                       {moveLabels[next] ?? orderStatusLabels[next]}
-                    </Button>
+                    </ConfirmSubmitButton>
                   </form>
                 ))}
               </div>
               <p className="mt-4 text-xs leading-5 text-muted-foreground">
-                Chỉ chuyển sang đang in khi đã nhận đủ tiền cọc, và chỉ đánh
-                dấu đã giao khi đã nhận đủ tổng tiền.
+                Chỉ chuyển sang đang in khi đã nhận đủ tiền cọc, và chỉ đánh dấu
+                đã giao khi đã nhận đủ tổng tiền.
               </p>
             </ProductSurface>
           ) : null}
