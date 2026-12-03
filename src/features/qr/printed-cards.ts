@@ -304,6 +304,11 @@ const printedCardDesignByToken: Record<string, string> = {
   "LL26-5DYA-BNMG": "tho-dong-rom-cuoi-ha",
 };
 
+/** Mọi mã đã in ra thẻ vật lý (theo thứ tự lô), dùng cho sổ quản lý thẻ trên Google Sheet. */
+export function listPrintedTokens(): string[] {
+  return Object.keys(printedCardDesignByToken);
+}
+
 export type PrintedCard = {
   designName: string;
   imageUrl: string;

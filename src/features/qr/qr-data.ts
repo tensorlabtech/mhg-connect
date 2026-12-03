@@ -82,7 +82,16 @@ export async function getOwnedProfiles(ownerId: string) {
     .orderBy(desc(profiles.updatedAt));
 }
 
+/** Máy đọc trang (xem trước link Zalo/Facebook, sổ quản lý thẻ, bot) không tính là lượt quét. */
+const NON_HUMAN_AGENT =
+  /bot|crawler|spider|preview|facebookexternalhit|zalo-?link|google-apps-script|googleimageproxy|curl\/|python-urllib|playwright|headlesschrome|danh thiet/i;
+
+export function isCountableScan(userAgent: string | null) {
+  return !NON_HUMAN_AGENT.test(userAgent ?? "");
+}
+
 export async function recordScan(qrCodeId: string, userAgent: string | null) {
+  if (!isCountableScan(userAgent)) return;
   const normalized = userAgent?.toLowerCase() ?? "";
   const deviceType = /mobile|android|iphone|ipad/.test(normalized)
     ? "mobile"

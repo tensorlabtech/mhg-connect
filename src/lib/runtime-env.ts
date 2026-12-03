@@ -42,6 +42,12 @@ export const runtimeEnv = {
   b2S3Endpoint: runtime["B2_S3_ENDPOINT"],
   /** "local": khi chạy thử trên máy, lưu ảnh vào public/_uploads thay vì kho ảnh B2. */
   mediaStorage: runtime["MEDIA_STORAGE"],
+  /** Khoá riêng cho Google Sheet sổ quản lý thẻ đọc trạng thái thẻ đã in; bỏ trống thì tắt đường đọc này. */
+  sheetSyncKey: runtime["SHEET_SYNC_KEY"],
+  /** Tài khoản Google (phẩy phân cách) được đọc sổ qua Apps Script; trống thì dùng chủ sổ. */
+  sheetSyncEmails: runtime["SHEET_SYNC_EMAILS"],
+  /** Mã ứng dụng Apps Script (aud) được nhận; trống thì dùng danh sách trong code. */
+  sheetSyncAudiences: runtime["SHEET_SYNC_AUDIENCES"],
   adminEmail: runtime["ADMIN_EMAIL"],
   adminPassword: runtime["ADMIN_PASSWORD"],
   adminName: runtime["ADMIN_NAME"],
