@@ -148,6 +148,13 @@
       "when": 1796309912525,
       "tag": "0020_user_birth_date",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796435309292,
+      "tag": "0021_xoa_the_thu_001_003",
+      "breakpoints": true
     }
   ]
 }
