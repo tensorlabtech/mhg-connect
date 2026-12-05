@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   Eye,
   EyeOff,
+  ImagePlus,
   KeyRound,
   Leaf,
   LoaderCircle,
@@ -54,7 +55,7 @@ import "./activation-steps.css";
   - Xin quyền nghiêng (iPhone) ở lần chạm đầu tiên, nhớ trên máy; Android nghiêng ngay không cần hỏi.
 */
 
-type StepKey = "photo" | "name" | "phone" | "birthDate" | "account" | "finish";
+type StepKey = "photo" | "cover" | "name" | "phone" | "birthDate" | "account" | "finish";
 type Field = NonNullable<ActivationSignupState["fields"]>;
 
 type Step = {
@@ -74,6 +75,14 @@ const STEPS: Step[] = [
     optional: true,
     sub: "Người quét nhận ra bạn ngay. Không có ảnh thì thẻ hiện chữ cái đầu tên bạn.",
     title: "Thêm ảnh của bạn",
+  },
+  {
+    badge: "Phông nền riêng",
+    icon: ImagePlus,
+    key: "cover",
+    optional: true,
+    sub: "Ảnh rộng phía sau ảnh đại diện: cảnh đẹp, cửa hàng, sản phẩm hay logo công ty của bạn.",
+    title: "Chọn ảnh nền",
   },
   {
     badge: "Danh chính ngôn thuận",
@@ -124,10 +133,10 @@ const FIELD_STEP: Record<keyof Field, StepKey> = {
 };
 
 /** Thu nhỏ ảnh ngay trên máy trước khi gửi (tối đa 1024 px, JPEG) cho nhanh, kể cả ảnh 12 MP từ điện thoại. */
-async function shrinkPhoto(file: File): Promise<Blob> {
+async function shrinkPhoto(file: File, max = 1024): Promise<Blob> {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) return file;
-  const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
@@ -192,6 +201,8 @@ export function ActivationExperience({
   const [sceneFailed, setSceneFailed] = useState(false);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const photoImg = useRef<HTMLImageElement | null>(null);
+  const [cover, setCover] = useState<{ blob: Blob; url: string } | null>(null);
+  const coverImg = useRef<HTMLImageElement | null>(null);
   const [preview, setPreview] = useState({
     birthDate: "",
     email: "",
@@ -306,6 +317,12 @@ export function ActivationExperience({
     },
     [photo],
   );
+  useEffect(
+    () => () => {
+      if (cover) URL.revokeObjectURL(cover.url);
+    },
+    [cover],
+  );
 
   // Bản xem trước trên mặt sau thẻ: vẽ lại mỗi khi khách gõ, thêm ảnh hay được huy hiệu.
   const done = pending;
@@ -317,6 +334,7 @@ export function ActivationExperience({
         email: preview.email,
         name: preview.name,
         phone: preview.phone,
+        cover: coverImg.current,
         photo: photoImg.current,
         total: BADGE_TOTAL,
       } satisfies ProfilePreview);
@@ -324,7 +342,7 @@ export function ActivationExperience({
     // cảnh có thể tải xong sau lần vẽ đầu
     const t = window.setTimeout(draw, 600);
     return () => window.clearTimeout(t);
-  }, [preview, earned, photo, done]);
+  }, [preview, earned, photo, cover, done]);
 
   // Lỗi từ máy chủ: nhảy về bước có ô sai đầu tiên.
   useEffect(() => {
@@ -386,6 +404,19 @@ export function ActivationExperience({
     img.src = url;
   }
 
+  async function onCover(file: File | undefined) {
+    if (!file) return;
+    const blob = await shrinkPhoto(file, 1600);
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      coverImg.current = img;
+      setCover({ blob, url });
+      sceneRef.current?.pulse(0.8);
+    };
+    img.src = url;
+  }
+
   function readPreview() {
     const form = formRef.current;
     if (!form) return;
@@ -432,6 +463,7 @@ export function ActivationExperience({
 
   function hasValue(key: StepKey) {
     if (key === "photo") return Boolean(photo);
+    if (key === "cover") return Boolean(cover);
     if (key === "birthDate") return Boolean(preview.birthDate);
     return true;
   }
@@ -473,7 +505,9 @@ export function ActivationExperience({
     }
     const data = new FormData(form);
     data.delete("avatarPick");
+    data.delete("coverPick");
     if (photo) data.set("avatar", photo.blob, "anh-dai-dien.jpg");
+    if (cover) data.set("cover", cover.blob, "anh-nen.jpg");
     playWhoosh(0.9);
     playChime();
     sceneRef.current?.celebrate();
@@ -604,7 +638,7 @@ export function ActivationExperience({
             <UserRound aria-hidden="true" />
             <p>
               <b>Mặt sau là hồ sơ của bạn</b>: lưu danh bạ, gọi chỉ một chạm.
-              Đang trống, mình cùng điền nhé, 5 bước, chưa tới một phút.
+              Đang trống, mình cùng điền nhé, chưa tới một phút.
             </p>
           </div>
         </div>
@@ -695,6 +729,30 @@ export function ActivationExperience({
                 className="sr-only"
                 name="avatarPick"
                 onChange={(e) => void onPhoto(e.target.files?.[0])}
+                type="file"
+              />
+            </label>
+          </div>
+
+          <div className="act-step" data-step="cover" hidden={cur.key !== "cover"}>
+            <label className="act-cover">
+              {cover ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img alt="Ảnh nền của bạn" src={cover.url} />
+              ) : (
+                <span className="act-cover-empty">
+                  <ImagePlus aria-hidden="true" />
+                  Chọn ảnh nền
+                </span>
+              )}
+              <span className="act-cover-hint">
+                {cover ? "Đổi ảnh nền khác" : "Ảnh ngang, sáng, rõ là đẹp nhất"}
+              </span>
+              <input
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                name="coverPick"
+                onChange={(e) => void onCover(e.target.files?.[0])}
                 type="file"
               />
             </label>

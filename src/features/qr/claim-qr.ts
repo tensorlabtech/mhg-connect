@@ -141,7 +141,11 @@ async function claimQr({
   owner: { email: string; id: string; name: string | null | undefined };
   profileId: string | null;
   /** Thông tin khách nhập ngay ở trang kích hoạt, đưa luôn vào hồ sơ đầu tiên. */
-  seed?: { avatarUrl: string | null; phone: string | null };
+  seed?: {
+    avatarUrl: string | null;
+    coverUrl?: string | null;
+    phone: string | null;
+  };
   token: string;
 }): Promise<{ createdProfileId: string | null; outcome: ClaimOutcome }> {
   const ownerId = owner.id;
@@ -245,7 +249,7 @@ async function claimQr({
       bio: null,
       company: null,
       contactEmail: owner.email,
-      coverUrl: null,
+      coverUrl: seed?.coverUrl ?? null,
       linkedIn: null,
       location: null,
       name: owner.name?.trim() || "Chủ danh thiếp",
@@ -394,6 +398,16 @@ export async function activateWithSignupAction(
   ) {
     return { error: "Ảnh cần là JPG, PNG hoặc WebP, nhỏ hơn 5 MB." };
   }
+  // Ảnh nền hồ sơ (không bắt buộc): khách chọn ở bước "Ảnh nền" của trang kích hoạt.
+  const coverPicked = formData.get("cover");
+  const coverFile =
+    coverPicked instanceof File && coverPicked.size > 0 ? coverPicked : null;
+  if (
+    coverFile &&
+    (!AVATAR_TYPES.includes(coverFile.type) || coverFile.size > 8 * 1024 * 1024)
+  ) {
+    return { error: "Ảnh nền cần là JPG, PNG hoặc WebP, nhỏ hơn 8 MB." };
+  }
 
   let userId: string;
   try {
@@ -432,12 +446,20 @@ export async function activateWithSignupAction(
       console.error("activation avatar upload failed", error);
     }
   }
+  let coverUrl: string | null = null;
+  if (coverFile) {
+    try {
+      coverUrl = (await uploadProfileMedia(coverFile, "cover")).url;
+    } catch (error) {
+      console.error("activation cover upload failed", error);
+    }
+  }
 
   const { outcome, createdProfileId } = await claimQr({
     activationCode: formData.get("activationCode"),
     owner: { email, id: userId, name },
     profileId: null,
-    seed: { avatarUrl, phone: phone.replace(/[ .-]/g, "") },
+    seed: { avatarUrl, coverUrl, phone: phone.replace(/[ .-]/g, "") },
     token,
   });
   const tokenPath = `/q/${encodeURIComponent(token)}`;

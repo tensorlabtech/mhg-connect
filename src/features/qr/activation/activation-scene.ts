@@ -18,6 +18,8 @@ export type ProfilePreview = {
   phone: string;
   email: string;
   photo: HTMLImageElement | null;
+  /** Ảnh nền hồ sơ (phần trên mặt hồ sơ, sau ảnh đại diện). */
+  cover?: HTMLImageElement | null;
   /** Số huy hiệu đã mở / tổng số. */
   badges: number;
   total: number;
@@ -166,6 +168,29 @@ function drawProfile(g: CanvasRenderingContext2D, p: ProfilePreview) {
   halo.addColorStop(1, "rgba(243,210,122,0)");
   g.fillStyle = halo;
   g.fillRect(0, 0, W, H);
+  // ảnh nền khách chọn: phủ nửa trên, mờ dần xuống nền xanh, phía trên tối nhẹ cho dòng chữ đầu dễ đọc
+  if (p.cover && p.cover.naturalWidth > 0) {
+    const CH = 470;
+    const iw = p.cover.naturalWidth;
+    const ih = p.cover.naturalHeight;
+    const sc = Math.max(W / iw, CH / ih);
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, W, CH);
+    g.clip();
+    g.drawImage(p.cover, (W - iw * sc) / 2, (CH - ih * sc) / 2, iw * sc, ih * sc);
+    g.restore();
+    const fadeDown = g.createLinearGradient(0, CH * 0.45, 0, CH);
+    fadeDown.addColorStop(0, "rgba(15,47,28,0)");
+    fadeDown.addColorStop(1, "rgba(15,47,28,1)");
+    g.fillStyle = fadeDown;
+    g.fillRect(0, 0, W, CH);
+    const topShade = g.createLinearGradient(0, 0, 0, 130);
+    topShade.addColorStop(0, "rgba(6,20,12,0.65)");
+    topShade.addColorStop(1, "rgba(6,20,12,0)");
+    g.fillStyle = topShade;
+    g.fillRect(0, 0, W, 130);
+  }
 
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
