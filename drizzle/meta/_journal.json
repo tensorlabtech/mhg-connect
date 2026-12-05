@@ -155,6 +155,13 @@
       "when": 1796435309292,
       "tag": "0021_xoa_the_thu_001_003",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796461710356,
+      "tag": "0022_xoa_the_thu_001_lan_2",
+      "breakpoints": true
     }
   ]
 }
