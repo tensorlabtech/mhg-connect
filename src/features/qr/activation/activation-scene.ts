@@ -853,32 +853,32 @@ export function createActivationScene(
       // Phần dưới màn hình dành cho chữ và nút (trang đo và ghi vào data-reserve), cảnh 3D nằm gọn phía trên.
       const reserve = Math.min(0.7, Number(canvas.dataset.reserve || 0) / h);
       const usable = 1 - reserve;
-      const lw = Math.min(viewW * 0.84, viewH * 0.62);
+      const lw = Math.min(viewW * (environment ? 0.72 : 0.84), viewH * 0.62);
       const logoFrac = lw / LOGO_ASPECT / viewH;
-      const fLogo = 0.05 + logoFrac / 2;
+      const fLogo = (environment ? 0.035 : 0.05) + logoFrac / 2;
       logoBase.s = lw;
       logoBase.x = 0;
       logoBase.y = (0.5 - fLogo) * viewH;
-      const fTop = fLogo + logoFrac / 2 + 0.035;
+      const fTop = fLogo + logoFrac / 2 + (environment ? 0.02 : 0.035);
       const fBot = usable - 0.03;
       // có bệ đá thì chừa thêm chỗ cho bệ dưới chân thẻ (khoảng 0,34 chiều cao thẻ)
-      const room = environment ? 1.22 : 1;
+      const room = environment ? 1.1 : 1;
       const cardH = Math.max(
         viewH * 0.12,
         Math.min(
           ((fBot - fTop) * viewH) / room,
-          (viewW * (environment ? 0.66 : 0.56)) / CARD_ASPECT,
-          viewH * (environment ? 0.38 : 0.32),
+          (viewW * (environment ? 0.8 : 0.56)) / CARD_ASPECT,
+          viewH * (environment ? 0.48 : 0.32),
         ),
       );
       const fCard = environment
-        ? fTop + cardH / viewH / 2 + 0.012
+        ? fTop + cardH / viewH / 2 + 0.006
         : (fTop + fBot) / 2;
       poses[0] = { h: cardH, x: 0, y: (0.5 - fCard) * viewH };
       const zoomH = Math.min(viewH * 0.6, (viewW * 0.8) / CARD_ASPECT);
       poses[1] = { h: zoomH, x: 0, y: viewH * 0.07 };
       // trang kích hoạt: thẻ nằm trong 40% trên của màn hình, khung các bước ở dưới
-      const formH = Math.min(viewH * 0.34, (viewW * 0.62) / CARD_ASPECT);
+      const formH = Math.min(viewH * 0.38, (viewW * 0.7) / CARD_ASPECT);
       poses[2] = { h: formH, x: 0, y: (0.5 - 0.215) * viewH };
     } else {
       const lw = Math.min(viewW * 0.42, viewH * 0.95);
@@ -886,7 +886,7 @@ export function createActivationScene(
       logoBase.x = -viewW * 0.2;
       logoBase.y = viewH * 0.06;
       poses[0] = environment
-        ? { h: viewH * 0.58, x: viewW * 0.2, y: viewH * 0.06 }
+        ? { h: viewH * 0.66, x: viewW * 0.2, y: viewH * 0.05 }
         : { h: viewH * 0.62, x: viewW * 0.22, y: -viewH * 0.02 };
       poses[1] = { h: viewH * 0.74, x: viewW * 0.2, y: 0 };
       poses[2] = { h: viewH * 0.7, x: -viewW * 0.22, y: 0 };
@@ -1093,15 +1093,15 @@ export function createActivationScene(
       const drop = smooth01(0, 0.45, stage);
       const fade = 1 - smooth01(0.08, 0.42, stage);
       const sH = p0.h;
-      const standY = p0.y - (1 - cardEnter) * 3 - sH * 0.5 - sH * 0.13 - drop * viewH * 0.5;
+      const standY = p0.y - (1 - cardEnter) * 3 - sH * 0.5 - sH * 0.1 - drop * viewH * 0.5;
       stand.visible = fade > 0.01;
-      stand.scale.setScalar(sH * 0.8);
+      stand.scale.setScalar(sH * 0.66);
       stand.position.set(p0.x, standY, -0.05);
       for (const m of standMats) m.opacity = fade;
       if (mesa) {
         // mỏm đá dưới bệ: đỉnh bằng sát đáy bệ, thân cắm sâu xuống khỏi mép màn hình
-        const top = standY - sH * 0.8 * 0.24;
-        const r0 = sH * 0.8 * 0.62;
+        const top = standY - sH * 0.66 * 0.24;
+        const r0 = sH * 0.66 * 0.62;
         const hgt = viewH * 1.2;
         m4.compose(
           v3.set(p0.x, top - hgt, -0.25),

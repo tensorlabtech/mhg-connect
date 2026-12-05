@@ -45,6 +45,8 @@ import type { ActivationScene, ProfilePreview } from "./activation-scene";
 import { askTiltFromTap, startTilt, type TiltStatus } from "./tilt-input";
 import "./activation-experience.css";
 import "./activation-steps.css";
+import "./nano-lab.css";
+import { NanoLabButton, NanoLabDialog } from "./nano-lab";
 
 /*
   Trang kích hoạt thẻ Danh Thiết, làm theo cách các app có lần đầu tốt nhất:
@@ -218,6 +220,7 @@ export function ActivationExperience({
   const [localErr, setLocalErr] = useState<Field>({});
   const [tiltStatus, setTiltStatus] = useState<TiltStatus>("idle");
   const [tiltJustOn, setTiltJustOn] = useState(false);
+  const [labOpen, setLabOpen] = useState(false);
   const [state, formAction, pending] = useActionState<
     ActivationSignupState,
     FormData
@@ -379,6 +382,17 @@ export function ActivationExperience({
         top: box.bottom - window.innerHeight + 24,
       });
   }, [step]);
+
+  function openLab() {
+    askTiltFromTap();
+    playWhoosh(0.5);
+    sceneRef.current?.setPaused(true);
+    setLabOpen(true);
+  }
+  function closeLab() {
+    setLabOpen(false);
+    sceneRef.current?.setPaused(false);
+  }
 
   function start() {
     playWhoosh();
@@ -594,6 +608,7 @@ export function ActivationExperience({
             <Link className="activation-login" href={loginHref}>
               Đã có tài khoản? Đăng nhập
             </Link>
+            <NanoLabButton onOpen={() => openLab()} />
             <span className="act-scroll-hint">
               <ChevronDown aria-hidden="true" /> Hoặc vuốt lên để xem thẻ
             </span>
@@ -609,6 +624,9 @@ export function ActivationExperience({
             <p>
               <b>MHG – Tập đoàn Mai Hoa</b> làm vật liệu Nano Airpurity: bảo vệ
               khỏi virus, vi khuẩn và nấm trên những thứ bạn chạm mỗi ngày.
+              <button className="act-cap-link" onClick={() => openLab()} type="button">
+                Soi bề mặt thẻ ×10.000 →
+              </button>
             </p>
           </div>
           <div
@@ -919,6 +937,8 @@ export function ActivationExperience({
           </p>
         </form>
       </section>
+
+      {labOpen ? <NanoLabDialog cardUrl={cardUrl} onClose={closeLab} /> : null}
 
       {toast ? (
         <div className="act-toast" key={toast.id} role="status">

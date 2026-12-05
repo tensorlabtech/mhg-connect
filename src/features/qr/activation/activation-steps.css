@@ -96,6 +96,19 @@
 .act-caption b {
   color: var(--act-ink);
 }
+.act-cap-link {
+  display: block;
+  margin-top: 0.45rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9fe0a8;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .act-element {
   display: block;
   margin-top: 0.4rem;

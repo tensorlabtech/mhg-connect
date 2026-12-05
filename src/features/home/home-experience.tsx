@@ -26,6 +26,11 @@ import {
 } from "@/features/qr/activation/tilt-input";
 import "@/features/qr/activation/activation-experience.css";
 import "@/features/qr/activation/activation-steps.css";
+import "@/features/qr/activation/nano-lab.css";
+import {
+  NanoLabButton,
+  NanoLabDialog,
+} from "@/features/qr/activation/nano-lab";
 
 /**
  * Trang chủ Danh Thiết: cùng cảnh 3D với trang kích hoạt (chữ Danh Thiết nổi khối, tấm thẻ mẫu nghiêng
@@ -37,6 +42,7 @@ export function HomeExperience({ demoHref }: { demoHref: string }) {
   const sceneRef = useRef<ActivationScene | null>(null);
   const [sceneFailed, setSceneFailed] = useState(false);
   const [tiltStatus, setTiltStatus] = useState<TiltStatus>("idle");
+  const [labOpen, setLabOpen] = useState(false);
   const router = useRouter();
 
   // Nghiêng theo tay: Android chạy ngay; iPhone hỏi ở lần chạm đầu tiên rồi nhớ trên máy.
@@ -118,6 +124,13 @@ export function HomeExperience({ demoHref }: { demoHref: string }) {
               <UserPlus aria-hidden="true" /> Tạo tài khoản
             </Link>
           </div>
+          <NanoLabButton
+            onOpen={() => {
+              askTiltFromTap();
+              sceneRef.current?.setPaused(true);
+              setLabOpen(true);
+            }}
+          />
         </div>
         <ChevronDown aria-hidden="true" className="activation-scroll-cue" />
       </section>
@@ -145,6 +158,15 @@ export function HomeExperience({ demoHref }: { demoHref: string }) {
           </p>
         </div>
       </section>
+      {labOpen ? (
+        <NanoLabDialog
+          cardUrl="/the-mau/the-mau-dem-day-sao.webp"
+          onClose={() => {
+            setLabOpen(false);
+            sceneRef.current?.setPaused(false);
+          }}
+        />
+      ) : null}
     </main>
   );
 }
