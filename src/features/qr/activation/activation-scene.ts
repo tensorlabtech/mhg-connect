@@ -289,66 +289,25 @@ function rng(seed: number) {
   };
 }
 
-/** Đường sống núi (0..1 theo chiều cao, 0 = trên cùng), nhiều tầng nhiễu, kiểu núi đá vôi tranh thuỷ mặc. */
-function ridgeLine(seed: number, n: number, base: number, amp: number) {
-  const r = rng(seed);
-  // nền đồi lượn sóng chậm + những khối núi đá vôi tròn đỉnh, vách đứng (Tràng An, Hạ Long)
-  const waves = Array.from({ length: 2 }, (_, i) => ({
-    f: (i + 1) * (0.9 + r() * 0.7),
-    p: r() * Math.PI * 2,
-    a: (amp * 0.35) / (i + 1),
-  }));
-  const towers = Array.from({ length: 7 }, () => ({
-    c: r() * 1.1 - 0.05,
-    h: amp * (0.6 + r() * 1.6),
-    w: 0.025 + r() * 0.06,
-  }));
-  const pts: number[] = [];
-  for (let i = 0; i <= n; i++) {
-    const x = i / n;
-    let y = base + amp * 0.6;
-    for (const w of waves) y -= Math.sin(x * w.f * Math.PI + w.p) * w.a;
-    let tower = 0;
-    for (const t of towers) {
-      const d = (x - t.c) / t.w;
-      tower = Math.max(tower, t.h * Math.exp(-Math.pow(Math.abs(d), 2.6)));
-    }
-    pts.push(y - tower + (r() - 0.5) * amp * 0.012);
-  }
-  return pts;
-}
-
-function mountainTexture(
-  pts: number[],
-  top: string,
-  bottom: string,
-  rim: string,
-) {
-  const W = 1024;
-  const H = 512;
+/** Trăng tròn: đĩa sáng rõ viền, quầng vàng mềm xung quanh. */
+function moonTexture() {
   const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
+  c.width = c.height = 512;
   const g = c.getContext("2d")!;
-  const minY = Math.min(...pts) * H;
+  const halo = g.createRadialGradient(256, 256, 60, 256, 256, 256);
+  halo.addColorStop(0, "rgba(255,226,150,0.55)");
+  halo.addColorStop(0.35, "rgba(243,200,110,0.16)");
+  halo.addColorStop(1, "rgba(243,200,110,0)");
+  g.fillStyle = halo;
+  g.fillRect(0, 0, 512, 512);
+  const disc = g.createRadialGradient(236, 236, 10, 256, 256, 70);
+  disc.addColorStop(0, "rgba(255,252,236,1)");
+  disc.addColorStop(0.85, "rgba(255,236,190,1)");
+  disc.addColorStop(1, "rgba(255,226,160,0.9)");
+  g.fillStyle = disc;
   g.beginPath();
-  g.moveTo(0, H);
-  pts.forEach((y, i) => g.lineTo((i / (pts.length - 1)) * W, y * H));
-  g.lineTo(W, H);
-  g.closePath();
-  const grad = g.createLinearGradient(0, minY, 0, H);
-  grad.addColorStop(0, top);
-  grad.addColorStop(1, bottom);
-  g.fillStyle = grad;
+  g.arc(256, 256, 70, 0, Math.PI * 2);
   g.fill();
-  // viền trăng chiếu trên sống núi
-  g.beginPath();
-  pts.forEach((y, i) =>
-    i ? g.lineTo((i / (pts.length - 1)) * W, y * H) : g.moveTo(0, y * H),
-  );
-  g.strokeStyle = rim;
-  g.lineWidth = 1.6;
-  g.stroke();
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -369,55 +328,70 @@ function glowTexture(inner: string, outer: string) {
   return t;
 }
 
-function mistTexture(seed: number) {
-  const c = document.createElement("canvas");
-  c.width = 1024;
-  c.height = 128;
-  const g = c.getContext("2d")!;
-  const r = rng(seed);
-  for (let i = 0; i < 70; i++) {
-    const x = r() * 1024;
-    const y = 40 + r() * 50;
-    const rx = 60 + r() * 160;
-    const grad = g.createRadialGradient(x, y, 0, x, y, rx);
-    grad.addColorStop(0, "rgba(220,240,225,0.08)");
-    grad.addColorStop(1, "rgba(220,240,225,0)");
-    g.fillStyle = grad;
-    g.fillRect(x - rx, y - rx, rx * 2, rx * 2);
+const KARST_NOISE = /* glsl */ `
+  float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float n3(vec3 p){
+    vec3 i = floor(p); vec3 f = fract(p); f = f*f*(3.0-2.0*f);
+    return mix(mix(mix(h3(i), h3(i+vec3(1,0,0)), f.x), mix(h3(i+vec3(0,1,0)), h3(i+vec3(1,1,0)), f.x), f.y),
+               mix(mix(h3(i+vec3(0,0,1)), h3(i+vec3(1,0,1)), f.x), mix(h3(i+vec3(0,1,1)), h3(i+vec3(1,1,1)), f.x), f.y), f.z);
   }
-  // mờ dần lên trên và xuống dưới, không thành vệt kẻ ngang
-  g.globalCompositeOperation = "destination-in";
-  const fade = g.createLinearGradient(0, 0, 0, 128);
-  fade.addColorStop(0, "rgba(0,0,0,0)");
-  fade.addColorStop(0.5, "rgba(0,0,0,1)");
-  fade.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = fade;
-  g.fillRect(0, 0, 1024, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  float fbm(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++){ s += a * n3(p); p *= 2.03; a *= 0.5; } return s; }
+`;
+
+/**
+ * Đá núi đá vôi (cùng cách làm với hero locla.vn, components/world/Karst.tsx): khối tiện tròn, sườn dốc, vai phình,
+ * đỉnh tròn; bề mặt đẩy lồi lõm bằng nhiễu nên mỗi ngọn một dáng; rêu xanh phủ phần trên; viền ngọc sáng theo
+ * góc nhìn như trăng rọi. uFreq: tỉ lệ nhiễu theo cỡ cảnh (cảnh này nhỏ hơn locla.vn chừng 8 lần).
+ */
+function karstMaterial(freq: number) {
+  const m = new THREE.MeshStandardMaterial({ color: "#10241c", metalness: 0, roughness: 1 });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uFreq = { value: freq };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>\nuniform float uFreq;\n${KARST_NOISE}\nvarying float vH; varying float vMoss;`)
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+         vec4 wp0 = instanceMatrix * vec4(position, 1.0);
+         vec3 q = wp0.xyz * uFreq;
+         float d = fbm(q * 0.045) * 1.0 + fbm(q * 0.16) * 0.45 + fbm(q * 0.6) * 0.12;
+         float up = smoothstep(0.35, 1.0, position.y);
+         transformed += normal * (d - 0.7) * (0.9 + up * 0.6);
+         transformed.xz *= 1.0 - up * (fbm(q * 0.08) - 0.4) * 0.5;
+         vH = position.y;
+         vMoss = fbm(q * 0.22);`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\nvarying float vH; varying float vMoss;`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+         vec3 rock = vec3(0.045, 0.085, 0.07);
+         vec3 moss = vec3(0.05, 0.16, 0.10);
+         float cover = smoothstep(0.45, 0.7, vMoss) * smoothstep(0.15, 0.9, vH);
+         diffuseColor.rgb = mix(rock, moss, cover) * (0.55 + 0.6 * vH);`,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+         vec3 nrm = vNormal * inversesqrt(max(dot(vNormal, vNormal), 1e-8));
+         vec3 vdir = vViewPosition * inversesqrt(max(dot(vViewPosition, vViewPosition), 1e-8));
+         float rim = pow(1.0 - clamp(dot(nrm, vdir), 0.0, 1.0), 3.0);
+         totalEmissiveRadiance += vec3(0.16, 0.55, 0.40) * rim * (0.25 + 0.75 * vH) * 0.38;
+         totalEmissiveRadiance += vec3(0.30, 0.95, 0.70) * smoothstep(0.93, 1.0, vH) * 0.05;`,
+      );
+  };
+  return m;
 }
 
-/** Đỉnh núi gần nhất: hai sườn đá dốc lên một mặt bằng ở giữa (nơi đặt bệ thẻ). */
-const PEAK_TOP = 0.16;
-const PEAK_HALF = 0.1;
-function peakLine(n: number) {
-  const r = rng(7);
-  const pts: number[] = [];
-  for (let i = 0; i <= n; i++) {
-    const x = i / n;
-    const d = Math.abs(x - 0.5) - PEAK_HALF;
-    let y = PEAK_TOP;
-    if (d > 0) {
-      y += Math.pow(d * 2.2, 1.25) * 0.9;
-      y += Math.sin(x * 37 + 1.7) * 0.012 * (d * 8) + (r() - 0.5) * 0.018 * d * 6;
-      y -= Math.pow(Math.max(0, Math.sin(x * 14.2)), 20) * 0.06;
-    } else y += (r() - 0.5) * 0.004;
-    pts.push(Math.min(0.98, y));
-  }
-  return pts;
-}
+/** Dáng một ngọn: sườn dốc, vai phình, đỉnh tròn (bán kính, độ cao 0..1). */
+const TOWER_PROFILE: [number, number][] = [
+  [1.0, 0], [1.08, 0.06], [0.98, 0.22], [1.02, 0.4], [0.9, 0.58], [0.82, 0.72], [0.62, 0.86], [0.38, 0.95], [0.16, 0.995], [0.02, 1],
+];
+/** Mỏm đá đỡ bệ thẻ: chân loe, đỉnh bằng. */
+const MESA_PROFILE: [number, number][] = [
+  [1.35, 0], [1.22, 0.3], [1.12, 0.6], [1.05, 0.85], [1.0, 0.97], [0.9, 1], [0.0, 1],
+];
 
 const clamp = (v: number, a = -1, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -654,85 +628,64 @@ export function createActivationScene(
   const dust = new THREE.Points(pGeo, pMat);
   scene.add(dust);
 
-  // --- cảnh nền có chiều sâu: trăng vàng, bốn lớp núi xa dần trong sương, đỉnh núi gần có bệ đá đỡ thẻ
-  type Layer = {
-    mesh: THREE.Mesh;
-    z: number;
-    ridge: number;
-    near: number;
-    baseY: number;
-    h: number;
-  };
-  const layers: Layer[] = [];
-  const mists: { mesh: THREE.Mesh; tex: THREE.Texture; z: number; ridge: number; speed: number; baseY: number }[] = [];
+  // --- cảnh nền kiểu hero locla.vn: thung lũng núi đá vôi 3D thật, hai bên là những ngọn to sừng sững, xa xa
+  // là dãy núi chìm trong sương đêm, trăng vàng; thẻ đứng trên bệ đá đặt trên một mỏm đá ở giữa.
+  const karst = new THREE.Group();
+  let towers: THREE.InstancedMesh | null = null;
+  let mesa: THREE.InstancedMesh | null = null;
   let moon: THREE.Sprite | null = null;
   const stand = new THREE.Group();
   const standMats: THREE.Material[] = [];
-  let peak: THREE.Mesh | null = null;
-  let peakMat: THREE.MeshBasicMaterial | null = null;
   let beam: THREE.Mesh | null = null;
   let beamMat: THREE.MeshBasicMaterial | null = null;
+  const TOWER_MAX = 90;
   if (environment) {
+    scene.fog = new THREE.FogExp2("#0d2618", 0.02);
     const plane = keep(new THREE.PlaneGeometry(1, 1));
     moon = new THREE.Sprite(
       keep(
         new THREE.SpriteMaterial({
           blending: THREE.AdditiveBlending,
           depthWrite: false,
-          map: keep(glowTexture("rgba(255,236,180,0.95)", "rgba(243,196,106,0.28)")),
+          fog: false,
+          map: keep(moonTexture()),
           transparent: true,
         }),
       ),
     );
-    moon.position.z = -30;
+    moon.position.z = -40;
     moon.renderOrder = -10;
     scene.add(moon);
-    const specs = [
-      { z: -24, ridge: 0.4, seed: 11, amp: 0.1, top: "rgba(92,132,108,0.95)", bottom: "rgba(30,64,46,0.1)", rim: "rgba(255,228,160,0.35)" },
-      { z: -16, ridge: 0.47, seed: 23, amp: 0.12, top: "rgba(52,94,72,0.97)", bottom: "rgba(16,42,28,0.25)", rim: "rgba(255,228,160,0.3)" },
-      { z: -9.5, ridge: 0.55, seed: 37, amp: 0.13, top: "rgba(28,62,44,1)", bottom: "rgba(10,30,19,0.6)", rim: "rgba(255,228,160,0.28)" },
-      { z: -4.5, ridge: 0.63, seed: 53, amp: 0.11, top: "rgba(15,38,26,1)", bottom: "rgba(6,20,12,0.95)", rim: "rgba(255,228,160,0.25)" },
-    ];
-    specs.forEach((s, i) => {
-      const mat = keep(
-        new THREE.MeshBasicMaterial({
-          depthWrite: false,
-          map: keep(mountainTexture(ridgeLine(s.seed, 256, 0.3, s.amp), s.top, s.bottom, s.rim)),
-          toneMapped: false,
-          transparent: true,
-        }),
-      );
-      const mesh = new THREE.Mesh(plane, mat);
-      mesh.position.z = s.z;
-      mesh.renderOrder = -9 + i * 2;
-      scene.add(mesh);
-      layers.push({ baseY: 0, h: 1, mesh, near: i / (specs.length - 1), ridge: s.ridge, z: s.z });
-      if (i < 3) {
-        const tex = keep(mistTexture(s.seed + 5));
-        const m = new THREE.Mesh(
-          plane,
-          keep(new THREE.MeshBasicMaterial({ depthWrite: false, map: tex, opacity: 0.55, toneMapped: false, transparent: true })),
-        );
-        m.position.z = s.z + 0.5;
-        m.renderOrder = -8 + i * 2;
-        scene.add(m);
-        mists.push({ baseY: 0, mesh: m, ridge: s.ridge + 0.06, speed: 0.004 + i * 0.003, tex, z: s.z + 0.5 });
-      }
-    });
 
-    // đỉnh núi gần: mặt bằng ở giữa đỡ bệ thẻ
-    peakMat = keep(
+    const lathe = (prof: [number, number][]) => {
+      const g = keep(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 48));
+      g.computeVertexNormals();
+      return g;
+    };
+    towers = new THREE.InstancedMesh(lathe(TOWER_PROFILE), keep(karstMaterial(7)), TOWER_MAX);
+    towers.frustumCulled = false;
+    karst.add(towers);
+    scene.add(karst);
+    mesa = new THREE.InstancedMesh(lathe(MESA_PROFILE), keep(karstMaterial(7)), 1);
+    mesa.frustumCulled = false;
+    world.add(mesa);
+
+    // sương phủ mặt thung lũng
+    const floorMat = keep(
       new THREE.MeshBasicMaterial({
         depthWrite: false,
-        map: keep(mountainTexture(peakLine(400), "rgba(22,48,33,1)", "rgba(6,18,11,1)", "rgba(255,224,150,0.55)")),
+        fog: false,
+        map: keep(glowTexture("rgba(170,220,190,0.55)", "rgba(120,180,150,0.18)")),
+        opacity: 0.55,
         toneMapped: false,
         transparent: true,
       }),
     );
-    peak = new THREE.Mesh(plane, peakMat);
-    peak.position.z = -0.8;
-    peak.renderOrder = 0;
-    scene.add(peak);
+    const floor = new THREE.Mesh(plane, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, -3.2, -18);
+    floor.scale.set(70, 50, 1);
+    karst.add(floor);
 
     // vệt sáng rọi từ trên xuống thẻ
     const bc = document.createElement("canvas");
@@ -741,8 +694,8 @@ export function createActivationScene(
     const bg = bc.getContext("2d")!;
     const vg = bg.createLinearGradient(0, 0, 0, 256);
     vg.addColorStop(0, "rgba(255,232,170,0)");
-    vg.addColorStop(0.55, "rgba(255,232,170,0.16)");
-    vg.addColorStop(1, "rgba(255,232,170,0.30)");
+    vg.addColorStop(0.55, "rgba(255,232,170,0.14)");
+    vg.addColorStop(1, "rgba(255,232,170,0.28)");
     bg.fillStyle = vg;
     bg.beginPath();
     bg.moveTo(52, 0);
@@ -754,26 +707,31 @@ export function createActivationScene(
     const beamTex = keep(new THREE.CanvasTexture(bc));
     beamTex.colorSpace = THREE.SRGBColorSpace;
     beamMat = keep(
-      new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, map: beamTex, toneMapped: false, transparent: true }),
+      new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, fog: false, map: beamTex, toneMapped: false, transparent: true }),
     );
     beam = new THREE.Mesh(plane, beamMat);
     beam.position.z = -0.4;
     beam.renderOrder = 1;
     scene.add(beam);
 
-    // bệ đá xanh ngọc, viền vàng trên và dưới, mặt bệ có vầng sáng
-    scene.add(new THREE.HemisphereLight("#d9efd9", "#0a140d", 1.1));
-    const key = new THREE.DirectionalLight("#ffe2a8", 2.2);
-    key.position.set(1.5, 4, 3);
+    // ánh sáng: trời đêm xanh, trăng vàng chiếu chéo, đèn rọi vàng lên bệ
+    scene.add(new THREE.HemisphereLight("#bfe6cf", "#06120b", 0.5));
+    const moonLight = new THREE.DirectionalLight("#ffe7b5", 1.6);
+    moonLight.position.set(4, 6, -6);
+    scene.add(moonLight);
+    const key = new THREE.DirectionalLight("#ffe2a8", 1.8);
+    key.position.set(1.5, 4, 5);
     scene.add(key);
-    const fill = new THREE.DirectionalLight("#9fe0a8", 0.6);
+    const fill = new THREE.DirectionalLight("#9fe0a8", 0.5);
     fill.position.set(-3, 1, 2);
     scene.add(fill);
+
+    // bệ đá xanh ngọc, viền vàng trên và dưới, mặt bệ có vầng sáng
     const stone = keep(
-      new THREE.MeshStandardMaterial({ color: "#1d4431", metalness: 0.15, roughness: 0.42, transparent: true }),
+      new THREE.MeshStandardMaterial({ color: "#1d4431", fog: false, metalness: 0.15, roughness: 0.42, transparent: true }),
     );
     const gold = keep(
-      new THREE.MeshStandardMaterial({ color: "#e8c46a", emissive: "#6b4f14", metalness: 0.75, roughness: 0.28, transparent: true }),
+      new THREE.MeshStandardMaterial({ color: "#e8c46a", emissive: "#6b4f14", fog: false, metalness: 0.75, roughness: 0.28, transparent: true }),
     );
     const body = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.5, 0.56, 0.3, 72)), stone);
     const step = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.62, 0.66, 0.07, 72)), stone);
@@ -788,6 +746,7 @@ export function createActivationScene(
       new THREE.MeshBasicMaterial({
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        fog: false,
         map: keep(glowTexture("rgba(255,230,160,0.9)", "rgba(243,196,106,0.25)")),
         toneMapped: false,
         transparent: true,
@@ -800,6 +759,49 @@ export function createActivationScene(
     standMats.push(stone, gold, poolMat);
     stand.rotation.x = 0.36;
     world.add(stand);
+  }
+
+  /** Xếp núi theo khung hình: hai hàng ngọn to ôm hai bên lối đi giữa, càng xa lối càng rộng, cuối là dãy núi chân trời. */
+  let placedAspect = -1;
+  function placeKarst(aspect: number) {
+    if (!towers || Math.abs(aspect - placedAspect) < 0.02) return;
+    placedAspect = aspect;
+    const r = rng(1406);
+    const o = new THREE.Object3D();
+    let i = 0;
+    const tanH = Math.tan((camera.fov * Math.PI) / 360);
+    const put = (x: number, y: number, z: number, w: number, h: number) => {
+      if (i >= TOWER_MAX) return;
+      o.position.set(x, y, z);
+      o.rotation.set((r() - 0.5) * 0.06, r() * Math.PI * 2, (r() - 0.5) * 0.06);
+      o.scale.set(w, h, w * (0.7 + r() * 0.5));
+      o.updateMatrix();
+      towers!.setMatrixAt(i++, o.matrix);
+    };
+    for (let z = -2.2; z > -28; z -= 1.6 + r() * 2.2) {
+      const dist = camera.position.z - z;
+      const halfW = tanH * dist * aspect;
+      const halfH = tanH * dist;
+      for (const side of [-1, 1]) {
+        if (z < -6 && r() < 0.3) continue;
+        const w = (0.6 + r() * 0.8) * (1 + -z * 0.03);
+        // mép trong ngọn núi nằm ở 62 – 100% nửa khung: núi to ôm hai bên, giữa thoáng để thấy trăng và thẻ
+        const inner = halfW * (0.62 + Math.pow(r(), 1.5) * 0.4);
+        const x = side * (inner + w * 0.85);
+        const h = halfH * (1.3 + r() * 1.0);
+        put(x, -halfH * 1.1, z + (r() - 0.5) * 1.2, w, h);
+      }
+    }
+    // dãy núi chân trời: thấp, chìm trong sương, nhô lên quanh giữa màn hình
+    while (i < TOWER_MAX) {
+      const z = -38 - r() * 34;
+      const dist = camera.position.z - z;
+      const halfW = tanH * dist * aspect;
+      const halfH = tanH * dist;
+      put((r() - 0.5) * halfW * 2.6, -halfH * 0.95, z, halfH * (0.05 + r() * 0.07), halfH * (0.78 + r() * 0.32));
+    }
+    towers.count = i;
+    towers.instanceMatrix.needsUpdate = true;
   }
 
   // --- bố cục theo khung: ba tư thế của thẻ (màn đầu, phóng to, xem trước khi điền)
@@ -835,13 +837,13 @@ export function createActivationScene(
       const fTop = fLogo + logoFrac / 2 + 0.035;
       const fBot = usable - 0.03;
       // có bệ đá thì chừa thêm chỗ cho bệ dưới chân thẻ (khoảng 0,34 chiều cao thẻ)
-      const room = environment ? 1.36 : 1;
+      const room = environment ? 1.22 : 1;
       const cardH = Math.max(
         viewH * 0.12,
         Math.min(
           ((fBot - fTop) * viewH) / room,
-          (viewW * 0.56) / CARD_ASPECT,
-          viewH * 0.32,
+          (viewW * (environment ? 0.66 : 0.56)) / CARD_ASPECT,
+          viewH * (environment ? 0.38 : 0.32),
         ),
       );
       const fCard = environment
@@ -859,35 +861,18 @@ export function createActivationScene(
       logoBase.x = -viewW * 0.2;
       logoBase.y = viewH * 0.06;
       poses[0] = environment
-        ? { h: viewH * 0.5, x: viewW * 0.22, y: viewH * 0.08 }
+        ? { h: viewH * 0.58, x: viewW * 0.2, y: viewH * 0.06 }
         : { h: viewH * 0.62, x: viewW * 0.22, y: -viewH * 0.02 };
       poses[1] = { h: viewH * 0.74, x: viewW * 0.2, y: 0 };
       poses[2] = { h: viewH * 0.7, x: -viewW * 0.22, y: 0 };
     }
-    // cảnh nền: mỗi lớp phủ rộng hơn khung nhìn ở đúng độ sâu của nó, sống núi đặt ở tỉ lệ màn hình đã chọn
-    const depth = (z: number) => (camera.position.z - z) / camera.position.z;
-    for (const l of layers) {
-      const k = depth(l.z);
-      const w = viewW * k * 1.7;
-      const h = Math.max(w * 0.5, viewH * k * 0.75);
-      l.mesh.scale.set(w, h, 1);
-      l.h = h;
-      // đường sống núi trong ảnh nằm khoảng 0,3 tính từ trên xuống
-      l.baseY = (0.5 - (portrait ? l.ridge : l.ridge + 0.04)) * viewH * k - h * 0.2;
-    }
-    for (const m of mists) {
-      const k = depth(m.z);
-      const w = viewW * k * 1.7;
-      const h = viewH * k * 0.22;
-      m.mesh.scale.set(w, h, 1);
-      m.baseY = (0.5 - m.ridge) * viewH * k;
-    }
+    placeKarst(camera.aspect);
     if (moon) {
-      const k = depth(moon.position.z);
-      const s = viewH * k * (portrait ? 0.42 : 0.55);
-      moon.scale.set(s, s, 1);
-      moon.position.x = viewW * k * (portrait ? 0.22 : 0.05);
-      moon.position.y = viewH * k * (portrait ? 0.27 : 0.22);
+      const k = (camera.position.z - moon.position.z) / camera.position.z;
+      const sz = viewH * k * (portrait ? 0.42 : 0.5);
+      moon.scale.set(sz, sz, 1);
+      moon.position.x = viewW * k * (portrait ? 0.24 : 0.08);
+      moon.position.y = viewH * k * (portrait ? 0.2 : 0.24);
     }
   }
   layout();
@@ -905,6 +890,10 @@ export function createActivationScene(
   window.addEventListener("pointermove", onPointer, { passive: true });
 
   // --- vòng vẽ
+  const m4 = new THREE.Matrix4();
+  const v3 = new THREE.Vector3();
+  const v3b = new THREE.Vector3();
+  const qt = new THREE.Quaternion();
   const clock = new THREE.Clock();
   let raf = 0;
   let paused = false;
@@ -1070,37 +1059,33 @@ export function createActivationScene(
     dust.rotation.y = smooth.x * 0.12;
     dust.rotation.x = -smooth.y * 0.08;
     if (environment) {
-      // cuộn: bay qua núi, lớp gần tụt nhanh, lớp xa tụt chậm
+      // cuộn: bay dọc thung lũng, núi hai bên lướt qua
       const dive = smooth01(0, 1.2, stage);
-      const depth = (z: number) => (camera.position.z - z) / camera.position.z;
-      for (const l of layers) {
-        const k = depth(l.z);
-        l.mesh.position.y = l.baseY - dive * viewH * k * (0.08 + 0.42 * l.near);
-        l.mesh.position.x = p0.x * 0.15;
-      }
-      for (const m of mists) {
-        m.tex.offset.x = (t * m.speed) % 1;
-        m.mesh.position.y = m.baseY - dive * viewH * depth(m.z) * 0.2;
-      }
-      if (moon) moon.material.opacity = 1 - dive * 0.4;
+      karst.position.z = dive * 9;
+      karst.position.y = -dive * 0.6;
+      if (moon) moon.material.opacity = 1 - dive * 0.35;
       // bệ đá đứng dưới chân thẻ ở màn đầu, cuộn thì rơi xuống và mờ đi
       const drop = smooth01(0, 0.45, stage);
       const fade = 1 - smooth01(0.08, 0.42, stage);
       const sH = p0.h;
-      const standY = p0.y - (1 - cardEnter) * 3 - sH * 0.5 - sH * 0.16 - drop * viewH * 0.5;
+      const standY = p0.y - (1 - cardEnter) * 3 - sH * 0.5 - sH * 0.13 - drop * viewH * 0.5;
       stand.visible = fade > 0.01;
-      stand.scale.setScalar(sH * 0.95);
+      stand.scale.setScalar(sH * 0.8);
       stand.position.set(p0.x, standY, -0.05);
       for (const m of standMats) m.opacity = fade;
-      if (peak && peakMat) {
-        const k = depth(peak.position.z);
-        const w = (sH * 0.95 * 0.62 * 2 * 1.08 * k) / (PEAK_HALF * 2);
-        const h = w * 0.5;
-        peak.scale.set(w, h, 1);
-        const flatY = (standY - sH * 0.95 * 0.2) * k;
-        peak.position.set(p0.x * k, flatY - h * 0.5 + h * PEAK_TOP, -0.8);
-        peakMat.opacity = Math.max(0, 1 - smooth01(0.15, 0.6, stage));
-        peak.visible = peakMat.opacity > 0.01;
+      if (mesa) {
+        // mỏm đá dưới bệ: đỉnh bằng sát đáy bệ, thân cắm sâu xuống khỏi mép màn hình
+        const top = standY - sH * 0.8 * 0.24;
+        const r0 = sH * 0.8 * 0.62;
+        const hgt = viewH * 1.2;
+        m4.compose(
+          v3.set(p0.x, top - hgt, -0.25),
+          qt.identity(),
+          v3b.set(r0, hgt, r0 * 0.8),
+        );
+        mesa.setMatrixAt(0, m4);
+        mesa.instanceMatrix.needsUpdate = true;
+        mesa.visible = drop < 0.99;
       }
       if (beam && beamMat) {
         beam.scale.set(sH * 1.5, viewH * 0.9, 1);
