@@ -7,7 +7,7 @@ import { tilt } from "./tilt-input";
 /*
   Kính hiển vi soi bề mặt thẻ Danh Thiết (cùng cách làm với "Phòng thí nghiệm nano" trên locla.vn,
   components/nanolab/NanoLabScene.tsx, viết lại bằng three.js thuần):
-  ×1 tấm thẻ → ×1.000 bề mặt thẻ lấp lánh hạt nano → ×10.000 hạt bạc, đồng, kẽm; virus, vi khuẩn, nấm, phân tử
+  ×1 tấm thẻ → ×1.000 lớp vật liệu nano → ×100.000 hạt bạc, đồng, kẽm; virus, vi khuẩn, nấm, phân tử
   mùi rơi xuống, bị đánh vỡ rồi rơi tiếp. Hình minh hoạ cơ chế, con số nằm ở phiếu kiểm nghiệm.
 */
 
@@ -307,38 +307,31 @@ export function createNanoLab(
     lCard.group.add(cardTurn);
   }
 
-  // ×1.000: bề mặt thẻ nhìn gần: vân nổi gồ ghề, lấp lánh hạt nano
+  // ×1.000: lớp vật liệu nano nhìn gần (giống locla.vn): hàng chục sợi đan chéo, lấp lánh hạt nano
   const lSkin = addLevel(1);
+  const fibres = new THREE.Group();
   {
-    const geo = new THREE.PlaneGeometry(11, 7, 140, 90);
-    const p = geo.attributes.position;
-    const r = rng(17);
-    const bumps = Array.from({ length: 60 }, () => ({ x: (r() - 0.5) * 11, y: (r() - 0.5) * 7, s: 0.3 + r() * 0.8, h: 0.08 + r() * 0.22 }));
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i);
-      const y = p.getY(i);
-      let z = Math.sin(x * 3.1) * 0.03 + Math.cos(y * 2.7 + x) * 0.03;
-      for (const b of bumps) z += b.h * Math.exp(-((x - b.x) ** 2 + (y - b.y) ** 2) / (b.s * b.s));
-      p.setZ(i, z);
+    const r = rng(11);
+    const parts: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 48; i++) {
+      const pts = Array.from({ length: 5 }, (_, k) => new THREE.Vector3((r() - 0.5) * 9 + (k - 2) * (r() - 0.5) * 3, (r() - 0.5) * 5, (r() - 0.5) * 3.2));
+      parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.035 + r() * 0.045, 8));
     }
-    geo.computeVertexNormals();
-    const m = new THREE.MeshStandardMaterial({ color: "#9fb5a8", metalness: 0.1, roughness: 0.7 });
+    const m = new THREE.MeshStandardMaterial({ color: "#b9c4b8", roughness: 0.75 });
     lSkin.mats.push(m);
-    const mesh = new THREE.Mesh(geo, m);
-    mesh.rotation.x = -0.9;
-    mesh.position.y = -0.6;
-    const pts = new Float32Array(1200 * 3);
-    for (let i = 0; i < 1200; i++) pts.set([(r() - 0.5) * 11, (r() - 0.5) * 7, 0.12 + r() * 0.12], i * 3);
+    fibres.add(new THREE.Mesh(mergeGeometries(parts), m));
+    const g5 = rng(5);
+    const pts = new Float32Array(900 * 3);
+    for (let i = 0; i < 900; i++) pts.set([(g5() - 0.5) * 11, (g5() - 0.5) * 6, (g5() - 0.5) * 2.4], i * 3);
     const pg = new THREE.BufferGeometry();
     pg.setAttribute("position", new THREE.BufferAttribute(pts, 3));
-    const pm2 = new THREE.PointsMaterial({ blending: THREE.AdditiveBlending, color: "#b8fff0", depthWrite: false, size: 0.045 });
+    const pm2 = new THREE.PointsMaterial({ blending: THREE.AdditiveBlending, color: "#b8fff0", depthWrite: false, size: 0.04 });
     lSkin.mats.push(pm2);
-    const glints = new THREE.Points(pg, pm2);
-    mesh.add(glints);
-    lSkin.group.add(mesh);
+    fibres.add(new THREE.Points(pg, pm2));
+    lSkin.group.add(fibres);
   }
 
-  // ×10.000: hạt bạc, đồng, kẽm trên bề mặt, vi sinh rơi xuống và vỡ
+  // ×100.000: hạt bạc, đồng, kẽm trên bề mặt, vi sinh rơi xuống và vỡ
   const lNano = addLevel(2);
   const holder = new THREE.Group();
   holder.rotation.x = 0.55;
@@ -444,6 +437,7 @@ export function createNanoLab(
       }
     }
     cardTurn.rotation.y = Math.sin(t * 0.3) * 0.3;
+    fibres.rotation.z = Math.sin(t * 0.15) * 0.05;
     const now = performance.now();
     const px = now - tilt.at < 900 ? tilt.x : now - mouse.at < 2500 ? mouse.x : 0;
     const py = now - tilt.at < 900 ? tilt.y : now - mouse.at < 2500 ? mouse.y : 0;

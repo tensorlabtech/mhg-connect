@@ -6,15 +6,15 @@ import { useEffect, useRef, useState } from "react";
 import type { AgentKind, NanoLab } from "./nano-lab-scene";
 
 /*
-  "Soi bề mặt thẻ ×10.000": kính hiển vi 3D mở toàn màn hình. Tự phóng ×1 → ×1.000 → ×10.000, khách chọn một loại
+  "Soi bề mặt thẻ ×100.000": kính hiển vi 3D mở toàn màn hình. Tự phóng ×1 → ×1.000 → ×100.000, khách chọn một loại
   virus, vi khuẩn, nấm hay mùi, xem bề mặt nano phá vỡ nó, kèm con số thật trong phiếu kiểm nghiệm vật liệu
   Nano Airpurity (cùng bộ số liệu trang locla.vn/chung-nhan).
 */
 
 const LEVELS = [
   { name: "Thẻ của bạn", note: "Tấm thẻ Danh Thiết dán lưng điện thoại.", zoom: "×1" },
-  { name: "Bề mặt thẻ", note: "Nhìn gần bề mặt thẻ: lấp lánh hạt nano.", zoom: "×1.000" },
-  { name: "Hạt nano", note: "Hạt bạc, đồng, kẽm hút mầm bệnh và phân tử mùi về, rồi phá vỡ chúng.", zoom: "×10.000" },
+  { name: "Lớp vật liệu", note: "Lớp vật liệu Nano Airpurity nhìn gần: lấp lánh hạt nano bạc, đồng, kẽm.", zoom: "×1.000" },
+  { name: "Hạt nano", note: "Hạt bạc, đồng, kẽm hút mầm bệnh và phân tử mùi về, rồi phá vỡ chúng.", zoom: "×100.000" },
 ];
 
 const AGENTS: { kind: AgentKind; label: string; type: string; value: string; source: string }[] = [
@@ -37,7 +37,7 @@ const NANO = [
 export function NanoLabButton({ onOpen }: { onOpen: () => void }) {
   return (
     <button className="nl-open" onClick={onOpen} type="button">
-      <Microscope aria-hidden="true" /> Soi bề mặt thẻ ×10.000
+      <Microscope aria-hidden="true" /> Soi bề mặt thẻ ×100.000
     </button>
   );
 }

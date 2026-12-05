@@ -625,7 +625,7 @@ export function ActivationExperience({
               <b>MHG – Tập đoàn Mai Hoa</b> làm vật liệu Nano Airpurity: bảo vệ
               khỏi virus, vi khuẩn và nấm trên những thứ bạn chạm mỗi ngày.
               <button className="act-cap-link" onClick={() => openLab()} type="button">
-                Soi bề mặt thẻ ×10.000 →
+                Soi bề mặt thẻ ×100.000 →
               </button>
             </p>
           </div>
