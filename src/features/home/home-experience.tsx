@@ -125,6 +125,7 @@ export function HomeExperience({ demoHref }: { demoHref: string }) {
             </Link>
           </div>
           <NanoLabButton
+            label="Soi bề mặt thẻ ×100.000"
             onOpen={() => {
               askTiltFromTap();
               sceneRef.current?.setPaused(true);

@@ -1,0 +1,111 @@
+/* Hướng dẫn khoét sáng đúng nút + đường kẻ chỉ vào nút. */
+.gt {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+}
+.gt-svg {
+  position: absolute;
+  inset: 0;
+}
+.gt-line {
+  stroke: #e8c46a;
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  animation: gt-dash 1s linear infinite;
+}
+@keyframes gt-dash {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+.gt-dot {
+  fill: #e8c46a;
+}
+.gt-ring {
+  position: absolute;
+  border: 2px solid #e8c46a;
+  border-radius: 12px;
+  box-shadow: 0 0 0 0 rgb(232 196 106 / 0.6);
+  pointer-events: none;
+  animation: gt-pulse 1.6s ease-out infinite;
+  transition:
+    left 300ms ease,
+    top 300ms ease,
+    width 300ms ease,
+    height 300ms ease;
+}
+@keyframes gt-pulse {
+  70% {
+    box-shadow: 0 0 0 14px rgb(232 196 106 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(232 196 106 / 0);
+  }
+}
+.gt-card {
+  position: absolute;
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgb(232 196 106 / 0.5);
+  border-radius: 1.1rem;
+  background: #0d2418;
+  color: #f6f1e3;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.5);
+  animation: gt-in 300ms ease both;
+}
+@keyframes gt-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.gt-card p {
+  margin: 0;
+}
+.gt-count {
+  color: #e8c46a;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.gt-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.gt-text {
+  color: rgb(246 241 227 / 0.85);
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+.gt-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+.gt-actions button {
+  min-height: 2.6rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.gt-ghost {
+  border: 1px solid rgb(246 241 227 / 0.3);
+  background: transparent;
+  color: #f6f1e3;
+}
+.gt-main {
+  border: 0;
+  background: linear-gradient(180deg, #f6d98a, #e2b54d);
+  color: #1d2b12;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gt-line,
+  .gt-ring,
+  .gt-card {
+    animation: none;
+  }
+}

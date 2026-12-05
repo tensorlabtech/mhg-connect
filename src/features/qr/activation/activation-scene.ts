@@ -20,10 +20,38 @@ export type ProfilePreview = {
   photo: HTMLImageElement | null;
   /** Ảnh nền hồ sơ (phần trên mặt hồ sơ, sau ảnh đại diện). */
   cover?: HTMLImageElement | null;
+  /** Chữ trên mặt hồ sơ theo ngôn ngữ khách chọn. */
+  labels?: CardLabels;
   /** Số huy hiệu đã mở / tổng số. */
   badges: number;
   total: number;
   done: boolean;
+};
+
+export type CardLabels = {
+  header: string;
+  name: string;
+  phone: string;
+  email: string;
+  save: string;
+  call: string;
+  done: string;
+  percent: (p: number) => string;
+  photo: string;
+  maker: string;
+};
+
+const VI_LABELS: CardLabels = {
+  call: "Gọi ngay",
+  done: "Đã kích hoạt · ai quét cũng thấy",
+  email: "Email",
+  header: "DANH THIẾT · HỒ SƠ CỦA BẠN",
+  maker: "sản xuất bởi MHG",
+  name: "Tên của bạn",
+  percent: (p) => `Hoàn thiện ${p}%`,
+  phone: "Số điện thoại",
+  photo: "+ Ảnh",
+  save: "Lưu danh bạ",
 };
 
 export type ActivationScene = {
@@ -31,6 +59,8 @@ export type ActivationScene = {
   launch: () => void;
   /** 0..2, xem chú thích đầu tệp. */
   setStage: (stage: number) => void;
+  /** Màn chúc mừng: thẻ phóng to giữa màn, lật mặt hồ sơ, xoay chậm khoe. */
+  showcase: (stage?: number) => void;
   setProfile: (p: ProfilePreview) => void;
   /** Nảy nhẹ khi khách vừa điền xong một bước (0..1). */
   pulse: (strength?: number) => void;
@@ -154,6 +184,7 @@ function fitText(
 
 /** Vẽ mặt hồ sơ số: đúng những gì người quét sẽ thấy, điền tới đâu hiện tới đó. */
 function drawProfile(g: CanvasRenderingContext2D, p: ProfilePreview) {
+  const L = p.labels ?? VI_LABELS;
   const W = PROFILE_W;
   const H = PROFILE_H;
   const bg = g.createLinearGradient(0, 0, 0, H);
@@ -168,35 +199,27 @@ function drawProfile(g: CanvasRenderingContext2D, p: ProfilePreview) {
   halo.addColorStop(1, "rgba(243,210,122,0)");
   g.fillStyle = halo;
   g.fillRect(0, 0, W, H);
-  // ảnh nền khách chọn: phủ nửa trên, mờ dần xuống nền xanh, phía trên tối nhẹ cho dòng chữ đầu dễ đọc
+  // ảnh nền khách chọn: phủ kín cả thẻ, phủ lớp tối mềm cho chữ luôn đọc được
   if (p.cover && p.cover.naturalWidth > 0) {
-    const CH = 470;
     const iw = p.cover.naturalWidth;
     const ih = p.cover.naturalHeight;
-    const sc = Math.max(W / iw, CH / ih);
-    g.save();
-    g.beginPath();
-    g.rect(0, 0, W, CH);
-    g.clip();
-    g.drawImage(p.cover, (W - iw * sc) / 2, (CH - ih * sc) / 2, iw * sc, ih * sc);
-    g.restore();
-    const fadeDown = g.createLinearGradient(0, CH * 0.45, 0, CH);
-    fadeDown.addColorStop(0, "rgba(15,47,28,0)");
-    fadeDown.addColorStop(1, "rgba(15,47,28,1)");
-    g.fillStyle = fadeDown;
-    g.fillRect(0, 0, W, CH);
-    const topShade = g.createLinearGradient(0, 0, 0, 130);
-    topShade.addColorStop(0, "rgba(6,20,12,0.65)");
-    topShade.addColorStop(1, "rgba(6,20,12,0)");
-    g.fillStyle = topShade;
-    g.fillRect(0, 0, W, 130);
+    const sc = Math.max(W / iw, H / ih);
+    g.drawImage(p.cover, (W - iw * sc) / 2, (H - ih * sc) / 2, iw * sc, ih * sc);
+    const shade = g.createLinearGradient(0, 0, 0, H);
+    shade.addColorStop(0, "rgba(6,20,12,0.55)");
+    shade.addColorStop(0.3, "rgba(6,20,12,0.18)");
+    shade.addColorStop(0.48, "rgba(6,20,12,0.45)");
+    shade.addColorStop(1, "rgba(6,20,12,0.88)");
+    g.fillStyle = shade;
+    g.fillRect(0, 0, W, H);
   }
 
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
   g.fillStyle = "#e8c46a";
   g.font = `800 26px ${FONT}`;
-  g.fillText("DANH THIẾT · HỒ SƠ CỦA BẠN", W / 2, 84);
+  fitText(g, L.header, W - 60, 26, 800);
+  g.fillText(L.header, W / 2, 84);
 
   // ảnh đại diện
   const cx = W / 2;
@@ -225,7 +248,7 @@ function drawProfile(g: CanvasRenderingContext2D, p: ProfilePreview) {
     g.fillStyle = initials ? "#f6f1e3" : "rgba(246,241,227,0.4)";
     g.font = `800 ${initials ? 104 : 46}px ${FONT}`;
     g.textBaseline = "middle";
-    g.fillText(initials || "+ Ảnh", cx, cy + 4);
+    g.fillText(initials || L.photo, cx, cy + 4);
     g.textBaseline = "alphabetic";
   }
   g.restore();
@@ -238,18 +261,18 @@ function drawProfile(g: CanvasRenderingContext2D, p: ProfilePreview) {
   // tên
   const name = p.name.trim();
   g.fillStyle = name ? "#f6f1e3" : "rgba(246,241,227,0.35)";
-  fitText(g, name || "Tên của bạn", W - 80, 54, 800);
-  g.fillText(name || "Tên của bạn", W / 2, 500);
+  fitText(g, name || L.name, W - 80, 54, 800);
+  g.fillText(name || L.name, W / 2, 500);
 
   // số điện thoại, email
   const phone = p.phone.trim();
   g.fillStyle = phone ? "rgba(246,241,227,0.92)" : "rgba(246,241,227,0.32)";
-  fitText(g, phone || "Số điện thoại", W - 100, 36, 600);
-  g.fillText(phone || "Số điện thoại", W / 2, 562);
+  fitText(g, phone || L.phone, W - 100, 36, 600);
+  g.fillText(phone || L.phone, W / 2, 562);
   const email = p.email.trim();
   g.fillStyle = email ? "rgba(246,241,227,0.75)" : "rgba(246,241,227,0.28)";
-  fitText(g, email || "Email", W - 100, 28, 500);
-  g.fillText(email || "Email", W / 2, 608);
+  fitText(g, email || L.email, W - 100, 28, 500);
+  g.fillText(email || L.email, W / 2, 608);
 
   // hai nút người quét sẽ bấm
   const btnY = 650;
@@ -257,8 +280,8 @@ function drawProfile(g: CanvasRenderingContext2D, p: ProfilePreview) {
   const gap = 24;
   const ready = Boolean(phone);
   [
-    { x: W / 2 - bw - gap / 2, label: "Lưu danh bạ", gold: true },
-    { x: W / 2 + gap / 2, label: "Gọi ngay", gold: false },
+    { x: W / 2 - bw - gap / 2, label: L.save, gold: true },
+    { x: W / 2 + gap / 2, label: L.call, gold: false },
   ].forEach((b) => {
     roundRect(g, b.x, btnY, bw, 74, 37);
     if (b.gold) {
@@ -271,7 +294,7 @@ function drawProfile(g: CanvasRenderingContext2D, p: ProfilePreview) {
       g.stroke();
       g.fillStyle = ready ? "#f6f1e3" : "rgba(246,241,227,0.35)";
     }
-    g.font = `800 28px ${FONT}`;
+    fitText(g, b.label, bw - 24, 28, 800);
     g.fillText(b.label, b.x + bw / 2, btnY + 47);
   });
 
@@ -289,16 +312,12 @@ function drawProfile(g: CanvasRenderingContext2D, p: ProfilePreview) {
   }
   g.fillStyle = p.done ? "#9fe0a8" : "rgba(246,241,227,0.6)";
   g.font = `700 24px ${FONT}`;
-  g.fillText(
-    p.done
-      ? "Đã kích hoạt · ai quét cũng thấy"
-      : `Hoàn thiện ${Math.round((p.badges / total) * 100)}%`,
-    W / 2,
-    858,
-  );
+  const status = p.done ? L.done : L.percent(Math.round((p.badges / total) * 100));
+  fitText(g, status, W - 60, 24, 700);
+  g.fillText(status, W / 2, 858);
   g.fillStyle = "rgba(232,196,106,0.7)";
   g.font = `700 20px ${FONT}`;
-  g.fillText("sản xuất bởi MHG", W / 2, 912);
+  g.fillText(L.maker, W / 2, 912);
 }
 
 /* ---------- cảnh nền: núi nhiều lớp, sương, trăng vàng, bệ đá trên đỉnh núi ---------- */
@@ -855,7 +874,7 @@ export function createActivationScene(
       const usable = 1 - reserve;
       const lw = Math.min(viewW * (environment ? 0.72 : 0.84), viewH * 0.62);
       const logoFrac = lw / LOGO_ASPECT / viewH;
-      const fLogo = (environment ? 0.035 : 0.05) + logoFrac / 2;
+      const fLogo = (environment ? 0.085 : 0.05) + logoFrac / 2;
       logoBase.s = lw;
       logoBase.x = 0;
       logoBase.y = (0.5 - fLogo) * viewH;
@@ -927,6 +946,7 @@ export function createActivationScene(
   let pulseK = 0;
   let celebrateAt = -1;
   let stageTarget = 0;
+  let showcaseOn = false;
   let stage = 0;
   let stageVel = 0;
   let dragSpin = 0;
@@ -1058,7 +1078,8 @@ export function createActivationScene(
     // lật sang mặt hồ sơ khi đã phóng vào gần
     const flip = profile ? smooth01(0.45, 0.95, stage) * Math.PI : 0;
     const look = stage > 0.3 ? 1 - smooth01(0.3, 0.6, stage) * 0.55 : 1;
-    cardSpin.rotation.y = smooth.x * 0.55 * look + spin + flip + dragSpin + hop * 0.25;
+    const sway = showcaseOn ? Math.sin(t * 0.7) * 0.35 : 0;
+    cardSpin.rotation.y = smooth.x * 0.55 * look + spin + flip + dragSpin + hop * 0.25 + sway;
     cardSpin.rotation.x = -smooth.y * 0.35 * look + Math.sin(t * 0.9) * 0.03;
     cardSpin.rotation.z =
       (portrait ? Math.sin(t * 0.6) * 0.02 : -0.06 * (1 - a)) + bump * 0.05;
@@ -1143,6 +1164,10 @@ export function createActivationScene(
     },
     setStage(s) {
       stageTarget = clamp(s, 0, 2);
+    },
+    showcase(stage = 1) {
+      showcaseOn = true;
+      stageTarget = clamp(stage, 0, 2);
     },
     setProfile(p) {
       if (!profileCtx || !profileTex) return;

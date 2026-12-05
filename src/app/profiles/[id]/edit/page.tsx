@@ -6,7 +6,7 @@ import { resolveProfileDocument } from "@/features/profile/profile-document";
 import type { ProfileFormValues } from "@/features/profile/profile-form-types";
 import { withFormTemplate } from "@/features/profile/profile-form-hints";
 import { createDefaultProfileLabel } from "@/features/profile/profile-label";
-import { ProfileWelcomeGuide } from "@/features/profile/profile-welcome-guide";
+import { GuidedTour } from "@/features/profile/guided-tour";
 import { requireSession } from "@/lib/session";
 
 export default async function EditProfilePage({
@@ -33,7 +33,7 @@ export default async function EditProfilePage({
 
   return (
     <>
-      {moi === "1" ? <ProfileWelcomeGuide /> : null}
+      {moi === "1" ? <GuidedTour /> : null}
       <ProfileBuilder
         initialDocument={
           layout === "classic"

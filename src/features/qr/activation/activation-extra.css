@@ -1,0 +1,378 @@
+/* Ngôn ngữ, cắt ảnh, ảnh nền có sẵn, ngày sinh, email, màn chúc mừng (05/12). */
+
+/* mọi ô luôn nằm gọn trong khung */
+.act-form,
+.act-form * {
+  box-sizing: border-box;
+}
+.act-form input,
+.act-form select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.act-lang {
+  position: fixed;
+  z-index: 32;
+  top: max(0.7rem, env(safe-area-inset-top));
+  right: 0.7rem;
+  display: inline-flex;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border: 1px solid rgb(246 241 227 / 0.22);
+  border-radius: 999px;
+  background: rgb(6 20 12 / 0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.act-lang button {
+  min-width: 2.5rem;
+  min-height: 2.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(246 241 227 / 0.8);
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.act-lang button[aria-checked="true"] {
+  background: var(--act-gold);
+  color: #1d2b12;
+}
+.act2 .act-tilt-chip {
+  top: max(3.7rem, calc(env(safe-area-inset-top) + 3rem));
+}
+
+.act-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.6rem;
+  padding: 0 0.9rem;
+  border: 1px solid rgb(232 196 106 / 0.5);
+  border-radius: 999px;
+  background: rgb(232 196 106 / 0.08);
+  color: var(--act-gold);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.act-mini svg {
+  width: 1rem;
+  height: 1rem;
+}
+.act-sublabel {
+  margin: 0;
+  color: rgb(246 241 227 / 0.65);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.act-presets {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4rem;
+}
+.act-preset {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  aspect-ratio: 54 / 86;
+  border: 2px solid transparent;
+  border-radius: 0.55rem;
+  background: rgb(246 241 227 / 0.05);
+  cursor: pointer;
+}
+.act-preset img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.act-preset[data-on="true"] {
+  border-color: var(--act-gold);
+}
+.act-preset svg {
+  position: absolute;
+  right: 0.2rem;
+  bottom: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0.1rem;
+  border-radius: 999px;
+  background: var(--act-gold);
+  color: #1d2b12;
+}
+.act-cover-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.act-birth {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  gap: 0.45rem;
+}
+.act-birth select {
+  width: 100%;
+  min-height: 3.1rem;
+  padding: 0 0.6rem;
+  border: 1px solid rgb(246 241 227 / 0.22);
+  border-radius: 0.9rem;
+  background: rgb(6 20 12 / 0.55);
+  color: var(--act-ink);
+  font-size: 1rem;
+  color-scheme: dark;
+}
+.activation-field[data-invalid="true"] .act-birth select {
+  border-color: #ff8a7a;
+}
+.act-email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: -0.45rem 0 0;
+  font-size: 0.85rem;
+}
+.act-email svg {
+  width: 1rem;
+  height: 1rem;
+}
+.act-email-wait {
+  color: rgb(246 241 227 / 0.65);
+}
+.act-email-free {
+  color: #9fe0a8;
+}
+.act-email-taken {
+  color: #ffb1a5;
+}
+.act-email-taken a {
+  color: var(--act-gold);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.act-skip {
+  justify-self: center;
+  min-height: 2.4rem;
+  padding: 0 1rem;
+  border: 0;
+  background: none;
+  color: rgb(246 241 227 / 0.7);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Màn chúc mừng: thẻ 3D phóng to ở trên, hộp chữ ở dưới, giấy màu rơi */
+.act-done {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  align-items: end;
+  padding: 1rem 1rem max(1.2rem, env(safe-area-inset-bottom));
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 45%, rgb(6 20 12 / 0.92) 78%);
+}
+.act-done-box {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  width: min(100%, 28rem);
+  margin: 0 auto;
+  text-align: center;
+  pointer-events: auto;
+  animation: act-done-in 700ms 500ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes act-done-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.96);
+  }
+}
+.act-done-title {
+  margin: 0;
+  color: var(--act-gold);
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.act-done-sub {
+  margin: 0;
+  color: rgb(246 241 227 / 0.88);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.act-done-go {
+  min-height: 2.8rem;
+  border: 0;
+  background: none;
+  color: var(--act-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.act-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.act-confetti span {
+  position: absolute;
+  top: -5%;
+  left: calc((var(--i) * 37 % 100) * 1%);
+  width: 0.5rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  background: hsl(calc(var(--i) * 47) 80% 65%);
+  animation: act-fall calc(2.4s + (var(--i) * 13 % 10) * 0.12s) calc((var(--i) * 7 % 10) * 0.08s) cubic-bezier(0.3, 0.5, 0.5, 1) both;
+}
+@keyframes act-fall {
+  to {
+    transform: translate(calc((var(--i) * 29 % 40 - 20) * 1vw), 110vh) rotate(calc(var(--i) * 97deg));
+    opacity: 0.2;
+  }
+}
+
+/* Khung cắt ảnh */
+.cr {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.8rem;
+  padding: 1rem;
+  background: rgb(3 10 6 / 0.94);
+  color: #f6f1e3;
+  touch-action: none;
+}
+.cr-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.cr-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background: #000;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.cr-frame img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.cr-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px rgb(232 196 106 / 0.85);
+}
+.cr-frame[data-shape="circle"] {
+  border-radius: 1rem;
+}
+.cr-frame[data-shape="circle"] .cr-mask {
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(circle at 50% 50%, transparent 49.5%, rgb(0 0 0 / 0.6) 50%);
+}
+.cr-frame[data-shape="circle"] .cr-mask::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgb(232 196 106 / 0.9);
+  border-radius: 999px;
+}
+.cr-hint {
+  max-width: 22rem;
+  margin: 0;
+  color: rgb(246 241 227 / 0.65);
+  font-size: 0.82rem;
+  text-align: center;
+}
+.cr-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(100%, 20rem);
+  font-size: 0.85rem;
+}
+.cr-zoom input {
+  flex: 1;
+  accent-color: #e8c46a;
+}
+.cr-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+.cr-actions button {
+  min-width: 7rem;
+  min-height: 2.9rem;
+  border-radius: 999px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cr-cancel {
+  border: 1px solid rgb(246 241 227 / 0.3);
+  background: transparent;
+  color: #f6f1e3;
+}
+.cr-done {
+  border: 0;
+  background: linear-gradient(180deg, #f6d98a, #e2b54d);
+  color: #1d2b12;
+}
+
+/* kính hiển vi chế độ trình chiếu */
+.nl-show {
+  margin: 0 0 0.3rem;
+  color: #e8c46a;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.nl-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f6d98a, #e2b54d);
+  color: #1d2b12;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.nl-cta svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.nl-result {
+  animation: act-step-in 380ms ease both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .act-confetti {
+    display: none;
+  }
+  .act-done-box {
+    animation: none;
+  }
+}

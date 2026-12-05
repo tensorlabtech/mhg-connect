@@ -342,6 +342,7 @@ export function ProfileInlineEditor(props: ProfileInlineEditorProps) {
       <header className="sticky top-0 z-50 border-b border-border/60 bg-background/95 backdrop-blur-sm">
         <div className="flex h-14 items-center gap-1.5 px-2 sm:gap-2 sm:px-4">
           <IconButton
+            data-tour="ve"
             disabled={saving}
             onClick={onBack}
             size="icon-lg"
@@ -396,6 +397,7 @@ export function ProfileInlineEditor(props: ProfileInlineEditorProps) {
               <Redo2 aria-hidden="true" />
             </IconButton>
             <IconButton
+              data-tour="giao-dien"
               onClick={() => setStyleOpen(true)}
               size="icon-lg"
               tooltip="Giao diện, phong cách, ngôn ngữ"
@@ -406,6 +408,7 @@ export function ProfileInlineEditor(props: ProfileInlineEditorProps) {
             </IconButton>
             <IconButton
               aria-pressed={mode === "view"}
+              data-tour="xem"
               onClick={() => setMode(mode === "edit" ? "view" : "edit")}
               size="icon-lg"
               tooltip={mode === "edit" ? "Xem như khách" : "Quay lại sửa"}
@@ -418,13 +421,15 @@ export function ProfileInlineEditor(props: ProfileInlineEditorProps) {
                 <PencilLine aria-hidden="true" />
               )}
             </IconButton>
-            <SaveButton
-              hasUnsavedChanges={hasUnsavedChanges}
-              onRetry={onRetry}
-              onSave={onSave}
-              saving={saving}
-              status={saveStatus}
-            />
+            <span className="inline-flex" data-tour="luu">
+              <SaveButton
+                hasUnsavedChanges={hasUnsavedChanges}
+                onRetry={onRetry}
+                onSave={onSave}
+                saving={saving}
+                status={saveStatus}
+              />
+            </span>
           </div>
         </div>
         <div className="flex items-center justify-end gap-2 px-2 pb-2 md:hidden">

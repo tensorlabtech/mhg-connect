@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, LockKeyhole, RefreshCw } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { cache } from "react";
@@ -9,6 +9,7 @@ import { cache } from "react";
 import { QrStateShell } from "@/components/product/qr-state-shell";
 import { Button } from "@/components/ui/button";
 import { ActivationExperience } from "@/features/qr/activation/activation-experience";
+import { LANG_COOKIE, pickLang } from "@/features/qr/activation/activation-i18n";
 import { defaultArtDesign, getPrintedCard } from "@/features/qr/printed-cards";
 import { QrActivationClaim } from "@/features/qr/qr-activation-claim";
 import {
@@ -164,8 +165,14 @@ export default async function QrPage({
       // Khách mới quét thẻ: trang kích hoạt 3D + điền một lần là có tài khoản, có hồ sơ.
       const printed = getPrintedCard(token);
       const returnTo = `/q/${encodeURIComponent(token)}?kichhoat=1`;
+      // Tiếng hiển thị: khách đã chọn (cookie) hoặc theo ngôn ngữ máy, để trang ra đúng tiếng ngay, không nháy chữ.
+      const initialLang = pickLang(
+        (await cookies()).get(LANG_COOKIE)?.value,
+        (await headers()).get("accept-language"),
+      );
       return (
         <ActivationExperience
+          initialLang={initialLang}
           cardElement={printed?.element ?? null}
           cardName={printed?.designName ?? null}
           cardUrl={

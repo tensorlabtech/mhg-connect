@@ -144,6 +144,8 @@ async function claimQr({
   seed?: {
     avatarUrl: string | null;
     coverUrl?: string | null;
+    /** Ảnh nền phủ cả trang hồ sơ (khách chọn tranh có sẵn hoặc ảnh riêng, đã cắt trên máy). */
+    backgroundUrl?: string | null;
     phone: string | null;
   };
   token: string;
@@ -256,12 +258,19 @@ async function claimQr({
       phone: seed?.phone ?? null,
       status: "published",
       telegram: null,
-      template: "cover",
+      // có ảnh nền phủ cả trang thì bỏ ảnh bìa mặc định ở đầu trang cho khỏi chồng hình
+      template: seed?.backgroundUrl ? "minimal" : "cover",
       title: null,
       visibleFields: defaultProfileVisibility,
       website: null,
       zalo: null,
     });
+    if (seed?.backgroundUrl) {
+      document.theme = {
+        ...document.theme,
+        background: { imageUrl: seed.backgroundUrl, overlay: 0.45, type: "image" },
+      };
+    }
     const [created] = await tx
       .insert(profiles)
       .values({
@@ -286,7 +295,19 @@ async function claimQr({
 
 export type ActivationSignupState = {
   error: string | null;
+  /** Mã lỗi để trang hiện lời báo đúng ngôn ngữ khách chọn. */
+  code?:
+    | "check_fields"
+    | "used"
+    | "need_code"
+    | "avatar_type"
+    | "cover_type"
+    | "email_exists"
+    | "signup_failed";
   emailExists?: boolean;
+  /** Kích hoạt xong: trang ăn mừng, giới thiệu rồi mới chuyển sang `next`. */
+  done?: boolean;
+  next?: string;
   fields?: Partial<
     Record<
       | "name"
@@ -357,7 +378,7 @@ export async function activateWithSignupAction(
       >;
       if (key && !fields[key]) fields[key] = issue.message;
     }
-    return { error: "Kiểm tra lại các ô được đánh dấu.", fields };
+    return { code: "check_fields", error: "Kiểm tra lại các ô được đánh dấu.", fields };
   }
   const { token, name, phone, birthDate, email, password } = parsed.data;
 
@@ -371,7 +392,10 @@ export async function activateWithSignupAction(
     .where(eq(qrCodes.publicToken, token))
     .limit(1);
   if (!qr || qr.status !== "available" || qr.ownerId) {
-    return { error: "Mã thẻ này đã được kích hoạt hoặc không còn dùng được." };
+    return {
+      code: "used",
+      error: "Mã thẻ này đã được kích hoạt hoặc không còn dùng được.",
+    };
   }
   const [lot] = await db
     .select({ qrCodeId: qrActivationCodes.qrCodeId })
@@ -380,6 +404,7 @@ export async function activateWithSignupAction(
     .limit(1);
   if (lot && !normalizeActivationCode(formData.get("activationCode"))) {
     return {
+      code: "need_code",
       error: "Nhập mã kích hoạt in trong bao bì.",
       fields: { activationCode: "Mã kích hoạt gồm chữ và số in trong bao bì." },
     };
@@ -396,7 +421,7 @@ export async function activateWithSignupAction(
     (!AVATAR_TYPES.includes(avatarFile.type) ||
       avatarFile.size > 5 * 1024 * 1024)
   ) {
-    return { error: "Ảnh cần là JPG, PNG hoặc WebP, nhỏ hơn 5 MB." };
+    return { code: "avatar_type", error: "Ảnh cần là JPG, PNG hoặc WebP, nhỏ hơn 5 MB." };
   }
   // Ảnh nền hồ sơ (không bắt buộc): khách chọn ở bước "Ảnh nền" của trang kích hoạt.
   const coverPicked = formData.get("cover");
@@ -406,7 +431,7 @@ export async function activateWithSignupAction(
     coverFile &&
     (!AVATAR_TYPES.includes(coverFile.type) || coverFile.size > 8 * 1024 * 1024)
   ) {
-    return { error: "Ảnh nền cần là JPG, PNG hoặc WebP, nhỏ hơn 8 MB." };
+    return { code: "cover_type", error: "Ảnh nền cần là JPG, PNG hoặc WebP, nhỏ hơn 8 MB." };
   }
 
   let userId: string;
@@ -422,13 +447,14 @@ export async function activateWithSignupAction(
       /exist/i.test(String(error.body?.code ?? error.message))
     ) {
       return {
+        code: "email_exists",
         emailExists: true,
         error: "Email này đã có tài khoản. Đăng nhập để kích hoạt thẻ.",
         fields: { email: "Email này đã có tài khoản." },
       };
     }
     console.error("activation signup failed", error);
-    return { error: "Chưa tạo được tài khoản. Thử lại sau ít phút." };
+    return { code: "signup_failed", error: "Chưa tạo được tài khoản. Thử lại sau ít phút." };
   }
 
   if (birthDate) {
@@ -446,10 +472,10 @@ export async function activateWithSignupAction(
       console.error("activation avatar upload failed", error);
     }
   }
-  let coverUrl: string | null = null;
+  let backgroundUrl: string | null = null;
   if (coverFile) {
     try {
-      coverUrl = (await uploadProfileMedia(coverFile, "cover")).url;
+      backgroundUrl = (await uploadProfileMedia(coverFile, "background")).url;
     } catch (error) {
       console.error("activation cover upload failed", error);
     }
@@ -459,7 +485,7 @@ export async function activateWithSignupAction(
     activationCode: formData.get("activationCode"),
     owner: { email, id: userId, name },
     profileId: null,
-    seed: { avatarUrl, coverUrl, phone: phone.replace(/[ .-]/g, "") },
+    seed: { avatarUrl, backgroundUrl, phone: phone.replace(/[ .-]/g, "") },
     token,
   });
   const tokenPath = `/q/${encodeURIComponent(token)}`;
@@ -468,7 +494,21 @@ export async function activateWithSignupAction(
     redirect(`${tokenPath}?error=${outcome}`);
   }
   revalidatePath("/dashboard");
-  redirect(
-    createdProfileId ? `/profiles/${createdProfileId}/edit?moi=1` : tokenPath,
-  );
+  // Sang màn chúc mừng: thẻ 3D đủ thông tin vừa điền, trình chiếu thẻ diệt khuẩn ra sao, rồi mới vào trang sửa có hướng dẫn.
+  redirect(createdProfileId ? `${tokenPath}/chuc-mung` : tokenPath);
+}
+
+/**
+ * Kiểm email đã có tài khoản chưa, ngay lúc khách gõ xong ô email ở trang kích hoạt (để báo sớm, không đợi bấm gửi).
+ * Chỉ trả có hay không; trang kích hoạt vốn đã báo điều này khi gửi form, nên không lộ thêm gì.
+ */
+export async function checkEmailTakenAction(email: string): Promise<{ taken: boolean }> {
+  const value = String(email ?? "").trim().toLowerCase();
+  if (!z.email().safeParse(value).success || value.length > 160) return { taken: false };
+  const [row] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, value))
+    .limit(1);
+  return { taken: Boolean(row) };
 }
