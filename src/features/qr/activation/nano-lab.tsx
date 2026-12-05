@@ -13,8 +13,8 @@ import type { AgentKind, NanoLab } from "./nano-lab-scene";
 
 const LEVELS = [
   { name: "Thẻ của bạn", note: "Tấm thẻ Danh Thiết dán lưng điện thoại.", zoom: "×1" },
-  { name: "Lớp vật liệu", note: "Lớp vật liệu Nano Airpurity nhìn gần: lấp lánh hạt nano bạc, đồng, kẽm.", zoom: "×1.000" },
-  { name: "Hạt nano", note: "Hạt bạc, đồng, kẽm hút mầm bệnh và phân tử mùi về, rồi phá vỡ chúng.", zoom: "×100.000" },
+  { name: "Sợi vải", note: "Vải không dệt Freetex: hàng nghìn sợi đan chéo, lấp lánh hạt nano.", zoom: "×1.000" },
+  { name: "Bề mặt nano", note: "Hạt bạc, đồng, kẽm trên sợi vải hút mầm bệnh và phân tử mùi về, rồi phá vỡ chúng.", zoom: "×100.000" },
 ];
 
 const AGENTS: { kind: AgentKind; label: string; type: string; value: string; source: string }[] = [
