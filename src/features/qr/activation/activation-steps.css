@@ -34,6 +34,16 @@
 .act-hero-copy {
   will-change: opacity, transform;
 }
+/* chữ trên nền núi: một quầng tối mềm phía sau cho dễ đọc */
+.activation-hero-copy {
+  padding: 1.2rem 0.6rem 0;
+  background: radial-gradient(
+    closest-side,
+    rgb(6 20 12 / 0.78),
+    rgb(6 20 12 / 0.5) 60%,
+    transparent
+  );
+}
 .act-scroll-hint {
   display: inline-flex;
   align-items: center;

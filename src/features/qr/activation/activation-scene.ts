@@ -276,6 +276,149 @@ function drawProfile(g: CanvasRenderingContext2D, p: ProfilePreview) {
   g.fillText("sản xuất bởi MHG", W / 2, 912);
 }
 
+/* ---------- cảnh nền: núi nhiều lớp, sương, trăng vàng, bệ đá trên đỉnh núi ---------- */
+
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Đường sống núi (0..1 theo chiều cao, 0 = trên cùng), nhiều tầng nhiễu, kiểu núi đá vôi tranh thuỷ mặc. */
+function ridgeLine(seed: number, n: number, base: number, amp: number) {
+  const r = rng(seed);
+  // nền đồi lượn sóng chậm + những khối núi đá vôi tròn đỉnh, vách đứng (Tràng An, Hạ Long)
+  const waves = Array.from({ length: 2 }, (_, i) => ({
+    f: (i + 1) * (0.9 + r() * 0.7),
+    p: r() * Math.PI * 2,
+    a: (amp * 0.35) / (i + 1),
+  }));
+  const towers = Array.from({ length: 7 }, () => ({
+    c: r() * 1.1 - 0.05,
+    h: amp * (0.6 + r() * 1.6),
+    w: 0.025 + r() * 0.06,
+  }));
+  const pts: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const x = i / n;
+    let y = base + amp * 0.6;
+    for (const w of waves) y -= Math.sin(x * w.f * Math.PI + w.p) * w.a;
+    let tower = 0;
+    for (const t of towers) {
+      const d = (x - t.c) / t.w;
+      tower = Math.max(tower, t.h * Math.exp(-Math.pow(Math.abs(d), 2.6)));
+    }
+    pts.push(y - tower + (r() - 0.5) * amp * 0.012);
+  }
+  return pts;
+}
+
+function mountainTexture(
+  pts: number[],
+  top: string,
+  bottom: string,
+  rim: string,
+) {
+  const W = 1024;
+  const H = 512;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d")!;
+  const minY = Math.min(...pts) * H;
+  g.beginPath();
+  g.moveTo(0, H);
+  pts.forEach((y, i) => g.lineTo((i / (pts.length - 1)) * W, y * H));
+  g.lineTo(W, H);
+  g.closePath();
+  const grad = g.createLinearGradient(0, minY, 0, H);
+  grad.addColorStop(0, top);
+  grad.addColorStop(1, bottom);
+  g.fillStyle = grad;
+  g.fill();
+  // viền trăng chiếu trên sống núi
+  g.beginPath();
+  pts.forEach((y, i) =>
+    i ? g.lineTo((i / (pts.length - 1)) * W, y * H) : g.moveTo(0, y * H),
+  );
+  g.strokeStyle = rim;
+  g.lineWidth = 1.6;
+  g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function glowTexture(inner: string, outer: string) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grad.addColorStop(0, inner);
+  grad.addColorStop(0.35, outer);
+  grad.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function mistTexture(seed: number) {
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 128;
+  const g = c.getContext("2d")!;
+  const r = rng(seed);
+  for (let i = 0; i < 70; i++) {
+    const x = r() * 1024;
+    const y = 40 + r() * 50;
+    const rx = 60 + r() * 160;
+    const grad = g.createRadialGradient(x, y, 0, x, y, rx);
+    grad.addColorStop(0, "rgba(220,240,225,0.08)");
+    grad.addColorStop(1, "rgba(220,240,225,0)");
+    g.fillStyle = grad;
+    g.fillRect(x - rx, y - rx, rx * 2, rx * 2);
+  }
+  // mờ dần lên trên và xuống dưới, không thành vệt kẻ ngang
+  g.globalCompositeOperation = "destination-in";
+  const fade = g.createLinearGradient(0, 0, 0, 128);
+  fade.addColorStop(0, "rgba(0,0,0,0)");
+  fade.addColorStop(0.5, "rgba(0,0,0,1)");
+  fade.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 1024, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Đỉnh núi gần nhất: hai sườn đá dốc lên một mặt bằng ở giữa (nơi đặt bệ thẻ). */
+const PEAK_TOP = 0.16;
+const PEAK_HALF = 0.1;
+function peakLine(n: number) {
+  const r = rng(7);
+  const pts: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const x = i / n;
+    const d = Math.abs(x - 0.5) - PEAK_HALF;
+    let y = PEAK_TOP;
+    if (d > 0) {
+      y += Math.pow(d * 2.2, 1.25) * 0.9;
+      y += Math.sin(x * 37 + 1.7) * 0.012 * (d * 8) + (r() - 0.5) * 0.018 * d * 6;
+      y -= Math.pow(Math.max(0, Math.sin(x * 14.2)), 20) * 0.06;
+    } else y += (r() - 0.5) * 0.004;
+    pts.push(Math.min(0.98, y));
+  }
+  return pts;
+}
+
 const clamp = (v: number, a = -1, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth01 = (a: number, b: number, x: number) => {
@@ -292,7 +435,11 @@ type Pose = { x: number; y: number; h: number };
 
 export function createActivationScene(
   canvas: HTMLCanvasElement,
-  { cardUrl, profile = false }: { cardUrl: string; profile?: boolean },
+  {
+    cardUrl,
+    profile = false,
+    environment = true,
+  }: { cardUrl: string; profile?: boolean; environment?: boolean },
 ): ActivationScene {
   const renderer = new THREE.WebGLRenderer({
     alpha: true,
@@ -507,6 +654,154 @@ export function createActivationScene(
   const dust = new THREE.Points(pGeo, pMat);
   scene.add(dust);
 
+  // --- cảnh nền có chiều sâu: trăng vàng, bốn lớp núi xa dần trong sương, đỉnh núi gần có bệ đá đỡ thẻ
+  type Layer = {
+    mesh: THREE.Mesh;
+    z: number;
+    ridge: number;
+    near: number;
+    baseY: number;
+    h: number;
+  };
+  const layers: Layer[] = [];
+  const mists: { mesh: THREE.Mesh; tex: THREE.Texture; z: number; ridge: number; speed: number; baseY: number }[] = [];
+  let moon: THREE.Sprite | null = null;
+  const stand = new THREE.Group();
+  const standMats: THREE.Material[] = [];
+  let peak: THREE.Mesh | null = null;
+  let peakMat: THREE.MeshBasicMaterial | null = null;
+  let beam: THREE.Mesh | null = null;
+  let beamMat: THREE.MeshBasicMaterial | null = null;
+  if (environment) {
+    const plane = keep(new THREE.PlaneGeometry(1, 1));
+    moon = new THREE.Sprite(
+      keep(
+        new THREE.SpriteMaterial({
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          map: keep(glowTexture("rgba(255,236,180,0.95)", "rgba(243,196,106,0.28)")),
+          transparent: true,
+        }),
+      ),
+    );
+    moon.position.z = -30;
+    moon.renderOrder = -10;
+    scene.add(moon);
+    const specs = [
+      { z: -24, ridge: 0.4, seed: 11, amp: 0.1, top: "rgba(92,132,108,0.95)", bottom: "rgba(30,64,46,0.1)", rim: "rgba(255,228,160,0.35)" },
+      { z: -16, ridge: 0.47, seed: 23, amp: 0.12, top: "rgba(52,94,72,0.97)", bottom: "rgba(16,42,28,0.25)", rim: "rgba(255,228,160,0.3)" },
+      { z: -9.5, ridge: 0.55, seed: 37, amp: 0.13, top: "rgba(28,62,44,1)", bottom: "rgba(10,30,19,0.6)", rim: "rgba(255,228,160,0.28)" },
+      { z: -4.5, ridge: 0.63, seed: 53, amp: 0.11, top: "rgba(15,38,26,1)", bottom: "rgba(6,20,12,0.95)", rim: "rgba(255,228,160,0.25)" },
+    ];
+    specs.forEach((s, i) => {
+      const mat = keep(
+        new THREE.MeshBasicMaterial({
+          depthWrite: false,
+          map: keep(mountainTexture(ridgeLine(s.seed, 256, 0.3, s.amp), s.top, s.bottom, s.rim)),
+          toneMapped: false,
+          transparent: true,
+        }),
+      );
+      const mesh = new THREE.Mesh(plane, mat);
+      mesh.position.z = s.z;
+      mesh.renderOrder = -9 + i * 2;
+      scene.add(mesh);
+      layers.push({ baseY: 0, h: 1, mesh, near: i / (specs.length - 1), ridge: s.ridge, z: s.z });
+      if (i < 3) {
+        const tex = keep(mistTexture(s.seed + 5));
+        const m = new THREE.Mesh(
+          plane,
+          keep(new THREE.MeshBasicMaterial({ depthWrite: false, map: tex, opacity: 0.55, toneMapped: false, transparent: true })),
+        );
+        m.position.z = s.z + 0.5;
+        m.renderOrder = -8 + i * 2;
+        scene.add(m);
+        mists.push({ baseY: 0, mesh: m, ridge: s.ridge + 0.06, speed: 0.004 + i * 0.003, tex, z: s.z + 0.5 });
+      }
+    });
+
+    // đỉnh núi gần: mặt bằng ở giữa đỡ bệ thẻ
+    peakMat = keep(
+      new THREE.MeshBasicMaterial({
+        depthWrite: false,
+        map: keep(mountainTexture(peakLine(400), "rgba(22,48,33,1)", "rgba(6,18,11,1)", "rgba(255,224,150,0.55)")),
+        toneMapped: false,
+        transparent: true,
+      }),
+    );
+    peak = new THREE.Mesh(plane, peakMat);
+    peak.position.z = -0.8;
+    peak.renderOrder = 0;
+    scene.add(peak);
+
+    // vệt sáng rọi từ trên xuống thẻ
+    const bc = document.createElement("canvas");
+    bc.width = 128;
+    bc.height = 256;
+    const bg = bc.getContext("2d")!;
+    const vg = bg.createLinearGradient(0, 0, 0, 256);
+    vg.addColorStop(0, "rgba(255,232,170,0)");
+    vg.addColorStop(0.55, "rgba(255,232,170,0.16)");
+    vg.addColorStop(1, "rgba(255,232,170,0.30)");
+    bg.fillStyle = vg;
+    bg.beginPath();
+    bg.moveTo(52, 0);
+    bg.lineTo(76, 0);
+    bg.lineTo(128, 256);
+    bg.lineTo(0, 256);
+    bg.closePath();
+    bg.fill();
+    const beamTex = keep(new THREE.CanvasTexture(bc));
+    beamTex.colorSpace = THREE.SRGBColorSpace;
+    beamMat = keep(
+      new THREE.MeshBasicMaterial({ blending: THREE.AdditiveBlending, depthWrite: false, map: beamTex, toneMapped: false, transparent: true }),
+    );
+    beam = new THREE.Mesh(plane, beamMat);
+    beam.position.z = -0.4;
+    beam.renderOrder = 1;
+    scene.add(beam);
+
+    // bệ đá xanh ngọc, viền vàng trên và dưới, mặt bệ có vầng sáng
+    scene.add(new THREE.HemisphereLight("#d9efd9", "#0a140d", 1.1));
+    const key = new THREE.DirectionalLight("#ffe2a8", 2.2);
+    key.position.set(1.5, 4, 3);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight("#9fe0a8", 0.6);
+    fill.position.set(-3, 1, 2);
+    scene.add(fill);
+    const stone = keep(
+      new THREE.MeshStandardMaterial({ color: "#1d4431", metalness: 0.15, roughness: 0.42, transparent: true }),
+    );
+    const gold = keep(
+      new THREE.MeshStandardMaterial({ color: "#e8c46a", emissive: "#6b4f14", metalness: 0.75, roughness: 0.28, transparent: true }),
+    );
+    const body = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.5, 0.56, 0.3, 72)), stone);
+    const step = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.62, 0.66, 0.07, 72)), stone);
+    step.position.y = -0.185;
+    const rimTop = new THREE.Mesh(keep(new THREE.TorusGeometry(0.5, 0.016, 12, 120)), gold);
+    rimTop.rotation.x = Math.PI / 2;
+    rimTop.position.y = 0.15;
+    const rimLow = new THREE.Mesh(keep(new THREE.TorusGeometry(0.62, 0.014, 12, 120)), gold);
+    rimLow.rotation.x = Math.PI / 2;
+    rimLow.position.y = -0.15;
+    const poolMat = keep(
+      new THREE.MeshBasicMaterial({
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        map: keep(glowTexture("rgba(255,230,160,0.9)", "rgba(243,196,106,0.25)")),
+        toneMapped: false,
+        transparent: true,
+      }),
+    );
+    const pool = new THREE.Mesh(keep(new THREE.CircleGeometry(0.5, 64)), poolMat);
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.y = 0.152;
+    stand.add(step, body, rimTop, rimLow, pool);
+    standMats.push(stone, gold, poolMat);
+    stand.rotation.x = 0.36;
+    world.add(stand);
+  }
+
   // --- bố cục theo khung: ba tư thế của thẻ (màn đầu, phóng to, xem trước khi điền)
   let portrait = true;
   let viewW = 1;
@@ -539,15 +834,20 @@ export function createActivationScene(
       logoBase.y = (0.5 - fLogo) * viewH;
       const fTop = fLogo + logoFrac / 2 + 0.035;
       const fBot = usable - 0.03;
+      // có bệ đá thì chừa thêm chỗ cho bệ dưới chân thẻ (khoảng 0,34 chiều cao thẻ)
+      const room = environment ? 1.36 : 1;
       const cardH = Math.max(
         viewH * 0.12,
         Math.min(
-          (fBot - fTop) * viewH,
+          ((fBot - fTop) * viewH) / room,
           (viewW * 0.56) / CARD_ASPECT,
           viewH * 0.32,
         ),
       );
-      poses[0] = { h: cardH, x: 0, y: (0.5 - (fTop + fBot) / 2) * viewH };
+      const fCard = environment
+        ? fTop + cardH / viewH / 2 + 0.012
+        : (fTop + fBot) / 2;
+      poses[0] = { h: cardH, x: 0, y: (0.5 - fCard) * viewH };
       const zoomH = Math.min(viewH * 0.6, (viewW * 0.8) / CARD_ASPECT);
       poses[1] = { h: zoomH, x: 0, y: viewH * 0.07 };
       // trang kích hoạt: thẻ nằm trong 40% trên của màn hình, khung các bước ở dưới
@@ -558,9 +858,36 @@ export function createActivationScene(
       logoBase.s = lw;
       logoBase.x = -viewW * 0.2;
       logoBase.y = viewH * 0.06;
-      poses[0] = { h: viewH * 0.62, x: viewW * 0.22, y: -viewH * 0.02 };
+      poses[0] = environment
+        ? { h: viewH * 0.5, x: viewW * 0.22, y: viewH * 0.08 }
+        : { h: viewH * 0.62, x: viewW * 0.22, y: -viewH * 0.02 };
       poses[1] = { h: viewH * 0.74, x: viewW * 0.2, y: 0 };
       poses[2] = { h: viewH * 0.7, x: -viewW * 0.22, y: 0 };
+    }
+    // cảnh nền: mỗi lớp phủ rộng hơn khung nhìn ở đúng độ sâu của nó, sống núi đặt ở tỉ lệ màn hình đã chọn
+    const depth = (z: number) => (camera.position.z - z) / camera.position.z;
+    for (const l of layers) {
+      const k = depth(l.z);
+      const w = viewW * k * 1.7;
+      const h = Math.max(w * 0.5, viewH * k * 0.75);
+      l.mesh.scale.set(w, h, 1);
+      l.h = h;
+      // đường sống núi trong ảnh nằm khoảng 0,3 tính từ trên xuống
+      l.baseY = (0.5 - (portrait ? l.ridge : l.ridge + 0.04)) * viewH * k - h * 0.2;
+    }
+    for (const m of mists) {
+      const k = depth(m.z);
+      const w = viewW * k * 1.7;
+      const h = viewH * k * 0.22;
+      m.mesh.scale.set(w, h, 1);
+      m.baseY = (0.5 - m.ridge) * viewH * k;
+    }
+    if (moon) {
+      const k = depth(moon.position.z);
+      const s = viewH * k * (portrait ? 0.42 : 0.55);
+      moon.scale.set(s, s, 1);
+      moon.position.x = viewW * k * (portrait ? 0.22 : 0.05);
+      moon.position.y = viewH * k * (portrait ? 0.27 : 0.22);
     }
   }
   layout();
@@ -625,6 +952,12 @@ export function createActivationScene(
     smooth.x += (tx - smooth.x) * k;
     smooth.y += (ty - smooth.y) * k;
     tiltU.value.set(smooth.x, smooth.y);
+    // máy quay nhích theo tay, luôn nhìn về thẻ: núi xa trôi chậm, núi gần trôi nhanh, ra chiều sâu thật
+    if (environment) {
+      camera.position.x = smooth.x * 0.45;
+      camera.position.y = smooth.y * 0.28;
+      camera.lookAt(0, 0, 0);
+    }
 
     // vuốt ngang: quay thẻ có quán tính rồi tự về
     const dragDelta = tilt.drag - lastDrag;
@@ -736,6 +1069,46 @@ export function createActivationScene(
     pGeo.attributes.position.needsUpdate = true;
     dust.rotation.y = smooth.x * 0.12;
     dust.rotation.x = -smooth.y * 0.08;
+    if (environment) {
+      // cuộn: bay qua núi, lớp gần tụt nhanh, lớp xa tụt chậm
+      const dive = smooth01(0, 1.2, stage);
+      const depth = (z: number) => (camera.position.z - z) / camera.position.z;
+      for (const l of layers) {
+        const k = depth(l.z);
+        l.mesh.position.y = l.baseY - dive * viewH * k * (0.08 + 0.42 * l.near);
+        l.mesh.position.x = p0.x * 0.15;
+      }
+      for (const m of mists) {
+        m.tex.offset.x = (t * m.speed) % 1;
+        m.mesh.position.y = m.baseY - dive * viewH * depth(m.z) * 0.2;
+      }
+      if (moon) moon.material.opacity = 1 - dive * 0.4;
+      // bệ đá đứng dưới chân thẻ ở màn đầu, cuộn thì rơi xuống và mờ đi
+      const drop = smooth01(0, 0.45, stage);
+      const fade = 1 - smooth01(0.08, 0.42, stage);
+      const sH = p0.h;
+      const standY = p0.y - (1 - cardEnter) * 3 - sH * 0.5 - sH * 0.16 - drop * viewH * 0.5;
+      stand.visible = fade > 0.01;
+      stand.scale.setScalar(sH * 0.95);
+      stand.position.set(p0.x, standY, -0.05);
+      for (const m of standMats) m.opacity = fade;
+      if (peak && peakMat) {
+        const k = depth(peak.position.z);
+        const w = (sH * 0.95 * 0.62 * 2 * 1.08 * k) / (PEAK_HALF * 2);
+        const h = w * 0.5;
+        peak.scale.set(w, h, 1);
+        const flatY = (standY - sH * 0.95 * 0.2) * k;
+        peak.position.set(p0.x * k, flatY - h * 0.5 + h * PEAK_TOP, -0.8);
+        peakMat.opacity = Math.max(0, 1 - smooth01(0.15, 0.6, stage));
+        peak.visible = peakMat.opacity > 0.01;
+      }
+      if (beam && beamMat) {
+        beam.scale.set(sH * 1.5, viewH * 0.9, 1);
+        beam.position.set(p0.x, standY + viewH * 0.45, -0.4);
+        beamMat.opacity = fade * (0.75 + Math.sin(t * 1.3) * 0.08);
+        beam.visible = fade > 0.01;
+      }
+    }
     renderer.render(scene, camera);
   }
   raf = requestAnimationFrame(frame);
