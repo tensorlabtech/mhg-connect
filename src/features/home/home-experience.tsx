@@ -5,6 +5,7 @@ import {
   Leaf,
   LogIn,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   UserPlus,
 } from "lucide-react";
@@ -18,9 +19,13 @@ import {
 } from "@/features/enterprise/enterprise-branding";
 import type { ActivationScene } from "@/features/qr/activation/activation-scene";
 import { playWhoosh } from "@/features/qr/activation/activation-sound";
+import {
+  askTiltFromTap,
+  startTilt,
+  type TiltStatus,
+} from "@/features/qr/activation/tilt-input";
 import "@/features/qr/activation/activation-experience.css";
-
-type OrientationPermission = { requestPermission?: () => Promise<string> };
+import "@/features/qr/activation/activation-steps.css";
 
 /**
  * Trang chủ Danh Thiết: cùng cảnh 3D với trang kích hoạt (chữ Danh Thiết nổi khối, tấm thẻ mẫu nghiêng
@@ -31,7 +36,11 @@ export function HomeExperience({ demoHref }: { demoHref: string }) {
   const heroRef = useRef<HTMLElement>(null);
   const sceneRef = useRef<ActivationScene | null>(null);
   const [sceneFailed, setSceneFailed] = useState(false);
+  const [tiltStatus, setTiltStatus] = useState<TiltStatus>("idle");
   const router = useRouter();
+
+  // Nghiêng theo tay: Android chạy ngay; iPhone hỏi ở lần chạm đầu tiên rồi nhớ trên máy.
+  useEffect(() => startTilt(setTiltStatus), []);
 
   useEffect(() => {
     let disposed = false;
@@ -62,16 +71,23 @@ export function HomeExperience({ demoHref }: { demoHref: string }) {
 
   function openDemo() {
     playWhoosh();
-    const request = (
-      globalThis.DeviceOrientationEvent as unknown as OrientationPermission
-    )?.requestPermission;
-    if (request) request.call(DeviceOrientationEvent).catch(() => undefined);
+    askTiltFromTap();
     sceneRef.current?.launch();
     window.setTimeout(() => router.push(demoHref), 900);
   }
 
   return (
     <main className="activation-page">
+      {tiltStatus === "needs-tap" ? (
+        <button
+          className="act-tilt-chip"
+          onClick={askTiltFromTap}
+          type="button"
+        >
+          <Smartphone aria-hidden="true" />
+          Chạm vào màn hình để thẻ 3D nghiêng theo tay
+        </button>
+      ) : null}
       <section className="activation-hero" ref={heroRef}>
         <canvas
           aria-hidden="true"

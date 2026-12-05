@@ -59,7 +59,7 @@ export function playWhoosh(strength = 1) {
   }
 }
 
-export function playChime() {
+export function playChime(strength = 1) {
   try {
     const a = audio();
     if (!a) return;
@@ -71,7 +71,7 @@ export function playChime() {
       const g = a.createGain();
       const s = t + i * 0.09;
       g.gain.setValueAtTime(0.0001, s);
-      g.gain.exponentialRampToValueAtTime(0.18, s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.18 * strength, s + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, s + 1.1);
       osc.connect(g).connect(a.destination);
       osc.start(s);
