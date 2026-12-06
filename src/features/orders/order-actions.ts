@@ -155,9 +155,38 @@ export async function refreshOrderPaymentAction(formData: FormData) {
   // Chỉ chủ đơn mới được yêu cầu kiểm tra thanh toán cho đơn đó.
   const order = await getOrderForUser(session.user.id, id.data);
   if (!order) redirect("/orders");
-  await syncOrderPayment(order.id);
+  const result = await syncOrderPayment(order.id);
+  revalidatePath("/orders");
   revalidatePath(`/orders/${order.id}`);
-  redirect(`/orders/${order.id}?checked=1`);
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${order.id}`);
+  redirect(
+    `/orders/${order.id}?checked=${
+      result.state === "unavailable"
+        ? "unavailable"
+        : result.state === "updated"
+          ? "updated"
+          : "1"
+    }`,
+  );
+}
+
+/** Kiểm tra nền từ Client Component; vẫn xác thực phiên và quyền sở hữu như nút kiểm tra tay. */
+export async function pollOrderPaymentAction(idValue: string) {
+  const session = await requireSession("/orders");
+  const id = z.uuid().safeParse(idValue);
+  if (!id.success) return { state: "not-found" } as const;
+  const order = await getOrderForUser(session.user.id, id.data);
+  if (!order) return { state: "not-found" } as const;
+
+  const result = await syncOrderPayment(order.id);
+  if (result.state === "updated") {
+    revalidatePath("/orders");
+    revalidatePath(`/orders/${order.id}`);
+    revalidatePath("/admin/orders");
+    revalidatePath(`/admin/orders/${order.id}`);
+  }
+  return result;
 }
 
 /** Ô tiền gõ kiểu Việt Nam: "200.000", "200,000", "200 000 đ" đều là hai trăm nghìn đồng. */

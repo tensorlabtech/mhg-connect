@@ -29,6 +29,13 @@ export const runtimeEnv = {
   mhgShopSlugOwn: runtime["MHG_SHOP_SLUG_OWN"],
   mhgShopSlugTeam: runtime["MHG_SHOP_SLUG_TEAM"],
   mhgShopSize: runtime["MHG_SHOP_SIZE"],
+  /** Cấu hình chuyển khoản công khai; bỏ trống thì dùng tài khoản ACB mặc định trong code. */
+  payBankBin: runtime["PAY_BANK_BIN"],
+  payBankAccount: runtime["PAY_BANK_ACCOUNT"],
+  payBankName: runtime["PAY_BANK_NAME"],
+  payBankHolder: runtime["PAY_BANK_HOLDER"],
+  /** API công khai trả tổng tiền đã nhận theo mã đơn Danh Thiết. */
+  loclaPaymentLookupUrl: runtime["LOCLA_PAYMENT_LOOKUP_URL"],
   sellerName: runtime["SELLER_NAME"],
   sellerTaxCode: runtime["SELLER_TAX_CODE"],
   sellerAddress: runtime["SELLER_ADDRESS"],

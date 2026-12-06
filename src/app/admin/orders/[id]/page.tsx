@@ -160,7 +160,9 @@ export default async function AdminOrderPage({
                 label="Nguồn thanh toán"
                 value={
                   order.hasOnlinePayment
-                    ? "Hệ thống đơn hàng MaiHoa Group"
+                    ? order.paymentSource === "locla"
+                      ? "Tra cứu chuyển khoản ACB qua locla.vn"
+                      : "Hệ thống đơn hàng MaiHoa Group"
                     : "Báo giá và ghi nhận tay"
                 }
               />

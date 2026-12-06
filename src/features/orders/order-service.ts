@@ -18,11 +18,16 @@ import {
   isMhgShopReady,
 } from "@/features/orders/mhg-shop";
 import {
+  fetchLocalPaymentTotal,
+  isLocalPaymentFallbackEnabled,
+} from "@/features/orders/local-payment";
+import {
   canMoveStatus,
   depositPercentFor,
   isValidQuantity,
   orderTotal,
   ORDERS_PER_HOUR,
+  paymentUpdateFromReceivedTotal,
   statusAfterPayment,
 } from "@/features/orders/order-rules";
 import { randomReadableCode } from "@/features/qr/activation-code";
@@ -252,7 +257,17 @@ export async function getOrderForAdmin(id: string) {
     .leftJoin(qrCodes, eq(cardOrders.qrCodeId, qrCodes.id))
     .where(eq(cardOrders.id, id))
     .limit(1);
-  return order ?? null;
+  if (!order) return null;
+  const paymentSource = order.hasOnlinePayment
+    ? ("mhg-shop" as const)
+    : isLocalPaymentFallbackEnabled() && order.total !== null
+      ? ("locla" as const)
+      : ("manual" as const);
+  return {
+    ...order,
+    hasOnlinePayment: paymentSource !== "manual",
+    paymentSource,
+  };
 }
 
 /** Khách tự huỷ khi chưa trả đồng nào và đơn chưa vào in. */
@@ -279,11 +294,20 @@ export async function cancelOrderByUser(userId: string, id: string) {
     .values({ action: "cancelled-by-user", actorId: userId, orderId: id });
 }
 
-/** Hỏi hệ thống của MaiHoa Group xem tiền đã về chưa, rồi cập nhật đơn. */
+export type PaymentSyncResult =
+  | {
+      amountPaid: number;
+      state: "updated";
+      status: CardOrderStatus;
+    }
+  | { state: "unchanged" | "unavailable" | "unsupported" };
+
+/** Hỏi nguồn thanh toán đang dùng xem tiền đã về chưa, rồi cập nhật đơn theo tổng luỹ kế. */
 export async function syncOrderPayment(id: string) {
   const [order] = await db
     .select({
       amountPaid: cardOrders.amountPaid,
+      code: cardOrders.code,
       depositPercent: cardOrders.depositPercent,
       paymentCode: cardOrders.paymentCode,
       paymentToken: cardOrders.paymentToken,
@@ -293,34 +317,58 @@ export async function syncOrderPayment(id: string) {
     .from(cardOrders)
     .where(eq(cardOrders.id, id))
     .limit(1);
-  if (!order?.paymentCode || !order.paymentToken) return false;
-  const remote = await fetchMhgShopStatus(
-    order.paymentCode,
-    order.paymentToken,
-  ).catch(() => null);
-  // Số tiền đã nhận chỉ tăng, không bao giờ bị hạ xuống theo câu trả lời từ bên ngoài.
-  if (!remote || remote.paidAmount <= order.amountPaid) return false;
-  const status = statusAfterPayment({
-    ...order,
-    amountPaid: remote.paidAmount,
+  if (!order) return { state: "unsupported" } satisfies PaymentSyncResult;
+
+  let receivedTotal: number;
+  if (isLocalPaymentFallbackEnabled()) {
+    const remote = await fetchLocalPaymentTotal(order.code);
+    if (remote.state === "unavailable") {
+      return { state: "unavailable" } satisfies PaymentSyncResult;
+    }
+    receivedTotal = remote.amountPaid;
+  } else {
+    if (!order.paymentCode || !order.paymentToken) {
+      return { state: "unsupported" } satisfies PaymentSyncResult;
+    }
+    const remote = await fetchMhgShopStatus(
+      order.paymentCode,
+      order.paymentToken,
+    ).catch(() => null);
+    if (!remote) return { state: "unavailable" } satisfies PaymentSyncResult;
+    receivedTotal = remote.paidAmount;
+  }
+
+  // Khoá hàng trong transaction sau khi gọi mạng để hai lần kiểm tra đồng thời không ghi trùng sự kiện.
+  return db.transaction(async (tx): Promise<PaymentSyncResult> => {
+    const [current] = await tx
+      .select({
+        amountPaid: cardOrders.amountPaid,
+        depositPercent: cardOrders.depositPercent,
+        status: cardOrders.status,
+        total: cardOrders.total,
+      })
+      .from(cardOrders)
+      .where(eq(cardOrders.id, id))
+      .for("update");
+    if (!current) return { state: "unsupported" };
+    const next = paymentUpdateFromReceivedTotal(current, receivedTotal);
+    if (next.amountPaid === current.amountPaid) return { state: "unchanged" };
+
+    await tx
+      .update(cardOrders)
+      .set({
+        ...next,
+        updatedAt: new Date(),
+        version: sql`${cardOrders.version} + 1`,
+      })
+      .where(eq(cardOrders.id, id));
+    await tx.insert(cardOrderEvents).values({
+      action: "payment-synced",
+      amount: next.amountPaid,
+      orderId: id,
+    });
+    return { ...next, state: "updated" };
   });
-  await db
-    .update(cardOrders)
-    .set({
-      amountPaid: remote.paidAmount,
-      status,
-      updatedAt: new Date(),
-      version: sql`${cardOrders.version} + 1`,
-    })
-    .where(
-      and(eq(cardOrders.id, id), eq(cardOrders.amountPaid, order.amountPaid)),
-    );
-  await db.insert(cardOrderEvents).values({
-    action: "payment-synced",
-    amount: remote.paidAmount,
-    orderId: id,
-  });
-  return true;
 }
 
 export type AdminOrderChange =

@@ -8,6 +8,8 @@ import {
   isValidQuantity,
   minQuantity,
   normalizePhone,
+  paymentDueNow,
+  paymentUpdateFromReceivedTotal,
   statusAfterPayment,
 } from "./order-rules";
 
@@ -64,6 +66,36 @@ describe("deposit rules", () => {
     expect(statusAfterPayment({ ...base, amountPaid: 1000, total: null })).toBe(
       "awaiting-payment",
     );
+  });
+
+  it("reconciles cumulative payment totals idempotently and never lowers the stored amount", () => {
+    const order = {
+      amountPaid: 0,
+      depositPercent: 50,
+      status: "awaiting-payment" as const,
+      total: 1_000,
+    };
+    const first = paymentUpdateFromReceivedTotal(order, 500);
+    expect(first).toEqual({ amountPaid: 500, status: "deposit-paid" });
+    const afterDeposit = { ...order, ...first };
+    expect(paymentUpdateFromReceivedTotal(afterDeposit, 500)).toEqual(first);
+    expect(paymentUpdateFromReceivedTotal(afterDeposit, 100)).toEqual(first);
+    expect(paymentUpdateFromReceivedTotal(afterDeposit, 1_000)).toEqual({
+      amountPaid: 1_000,
+      status: "paid",
+    });
+  });
+
+  it("asks for the deposit first and the outstanding balance afterwards", () => {
+    expect(
+      paymentDueNow({ amountPaid: 0, depositPercent: 50, total: 1_000 }),
+    ).toBe(500);
+    expect(
+      paymentDueNow({ amountPaid: 500, depositPercent: 50, total: 1_000 }),
+    ).toBe(500);
+    expect(
+      paymentDueNow({ amountPaid: 1_000, depositPercent: 50, total: 1_000 }),
+    ).toBe(0);
   });
 
   it("only allows printing after the deposit and shipping after full payment", () => {

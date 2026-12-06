@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,8 +18,12 @@ import {
   formatVnd,
   orderKindLabels,
   orderStatusLabels,
+  paymentDueNow,
 } from "@/features/orders/order-rules";
 import { getOrderForUser } from "@/features/orders/order-service";
+import { createLocalPaymentInfo } from "@/features/orders/local-payment";
+import { OrderPaymentAutoRefresh } from "@/features/orders/order-payment-auto-refresh";
+import { PaymentCopyButton } from "@/features/orders/payment-copy-button";
 import { createPaymentQrDataUri } from "@/features/orders/payment-qr";
 import { getSeller } from "@/features/policies/seller";
 import { ordersEnabled } from "@/lib/runtime-env";
@@ -41,6 +45,23 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
+function CopyableValue({
+  copyValue,
+  label,
+  value,
+}: {
+  copyValue: string;
+  label: string;
+  value: React.ReactNode;
+}) {
+  return (
+    <span className="flex flex-wrap items-center justify-end gap-2">
+      <span>{value}</span>
+      <PaymentCopyButton label={label} value={copyValue} />
+    </span>
+  );
+}
+
 export default async function OrderPage({
   params,
   searchParams,
@@ -57,19 +78,18 @@ export default async function OrderPage({
   if (!order) notFound();
 
   const seller = getSeller();
-  const unpaid = ["awaiting-payment", "deposit-paid"].includes(order.status);
+  const paymentOutstanding =
+    order.total !== null &&
+    order.amountPaid < order.total &&
+    !["cancelled", "quote"].includes(order.status);
   const deposit =
     order.total === null ? 0 : depositDue(order.total, order.depositPercent);
-  const dueNow =
-    order.total === null
-      ? 0
-      : Math.max(
-          0,
-          (order.amountPaid < deposit ? deposit : order.total) -
-            order.amountPaid,
-        );
-  const info = unpaid ? order.paymentInfo : null;
+  const dueNow = paymentDueNow(order);
+  const info = paymentOutstanding
+    ? (order.paymentInfo ?? createLocalPaymentInfo(order))
+    : null;
   const qr = info ? await createPaymentQrDataUri(info.qr) : null;
+  const hasReceivedPayment = order.amountPaid > 0 && order.status !== "cancelled";
   const canCancel =
     order.amountPaid === 0 &&
     ["quote", "awaiting-payment"].includes(order.status);
@@ -78,10 +98,14 @@ export default async function OrderPage({
       ? "Đã nhận đơn của bạn."
       : query.cancelled === "1"
         ? "Đơn đã được huỷ."
-        : query.checked === "1"
-          ? unpaid
-            ? "Chưa thấy khoản thanh toán mới. Chuyển khoản có thể mất vài phút để ghi nhận."
-            : "Đã cập nhật tình trạng thanh toán."
+        : query.checked === "unavailable"
+          ? "Chưa kết nối được hệ thống kiểm tra thanh toán. Đơn của bạn vẫn được giữ nguyên; vui lòng thử lại sau ít phút."
+          : query.checked === "updated"
+            ? "Đã nhận tiền và cập nhật tình trạng đơn."
+            : query.checked === "1"
+              ? paymentOutstanding
+                ? "Chưa thấy khoản thanh toán mới. Chuyển khoản có thể mất vài phút để ghi nhận."
+                : "Đã cập nhật tình trạng thanh toán."
           : null;
 
   return (
@@ -124,10 +148,17 @@ export default async function OrderPage({
           <ProductSurface data-order-payment>
             <h2 className="text-lg font-medium">Thanh toán</h2>
             {order.total === null ? (
-              <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                Đơn đang chờ báo giá. Tổng tiền và cách chuyển khoản sẽ hiện ở
-                đây khi đơn được xác nhận; bạn chưa phải trả gì lúc này.
-              </p>
+              <div className="mt-4 grid gap-3 text-sm leading-6 text-muted-foreground">
+                <p>
+                  Đơn đang chờ báo giá. Tổng tiền và cách chuyển khoản sẽ hiện ở
+                  đây khi đơn được xác nhận; bạn chưa phải trả gì lúc này.
+                </p>
+                <p>
+                  {seller.name} sẽ gửi hướng dẫn chuyển khoản qua số điện thoại
+                  bạn đã ghi trong đơn
+                  {seller.hotline ? ` (hotline ${seller.hotline})` : ""}.
+                </p>
+              </div>
             ) : (
               <dl className="mt-4 divide-y divide-border/60">
                 <Row label="Tổng tiền" value={formatVnd(order.total)} />
@@ -141,7 +172,7 @@ export default async function OrderPage({
                   label="Đã thanh toán"
                   value={formatVnd(order.amountPaid)}
                 />
-                {unpaid ? (
+                {paymentOutstanding ? (
                   <Row
                     label="Cần chuyển lần này"
                     value={<strong>{formatVnd(dueNow)}</strong>}
@@ -149,6 +180,28 @@ export default async function OrderPage({
                 ) : null}
               </dl>
             )}
+
+            {hasReceivedPayment ? (
+              <div
+                className="mt-6 flex gap-3 rounded-overlay border border-success/25 bg-success/10 p-4"
+                data-payment-received
+              >
+                <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-success" />
+                <div>
+                  <h3 className="font-medium text-success">Đã nhận tiền</h3>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                    Hệ thống đã ghi nhận {formatVnd(order.amountPaid)}.
+                    {order.status === "paid"
+                      ? " Đơn đã được thanh toán đủ. Cảm ơn bạn."
+                      : order.amountPaid >= deposit && order.depositPercent < 100
+                        ? ` Đơn đã đủ tiền cọc; phần còn lại là ${formatVnd(
+                            Math.max(0, (order.total ?? 0) - order.amountPaid),
+                          )}.`
+                        : " Khoản tiền đã được cộng vào đơn."}
+                  </p>
+                </div>
+              </div>
+            ) : null}
 
             {info ? (
               <div className="mt-6 grid gap-6 sm:grid-cols-[13rem_1fr] sm:items-start">
@@ -166,18 +219,45 @@ export default async function OrderPage({
                 <div>
                   <dl className="divide-y divide-border/60">
                     <Row label="Ngân hàng" value={info.bankName} />
-                    <Row label="Số tài khoản" value={info.bankAccount} />
+                    <Row
+                      label="Số tài khoản"
+                      value={
+                        <CopyableValue
+                          copyValue={info.bankAccount}
+                          label="số tài khoản"
+                          value={info.bankAccount}
+                        />
+                      }
+                    />
                     <Row label="Chủ tài khoản" value={info.bankAccountName} />
                     <Row
+                      label="Số tiền"
+                      value={
+                        <CopyableValue
+                          copyValue={String(dueNow)}
+                          label="số tiền"
+                          value={<strong>{formatVnd(dueNow)}</strong>}
+                        />
+                      }
+                    />
+                    <Row
                       label="Nội dung chuyển khoản"
-                      value={<strong>{info.transferContent}</strong>}
+                      value={
+                        <CopyableValue
+                          copyValue={info.transferContent}
+                          label="nội dung chuyển khoản"
+                          value={<strong>{info.transferContent}</strong>}
+                        />
+                      }
                     />
                   </dl>
                   <p className="mt-4 text-xs leading-5 text-muted-foreground">
-                    Ghi đúng nội dung chuyển khoản để hệ thống tự nhận ra đơn.
-                    {order.depositPercent < 100 && order.amountPaid < deposit
-                      ? ` Mã QR ghi sẵn tổng tiền; nếu chỉ đặt cọc, hãy sửa số tiền trong ứng dụng ngân hàng thành ${formatVnd(dueNow)}.`
-                      : ""}
+                    Quét QR hoặc nhập đúng số tiền và nội dung để hệ thống tự
+                    nhận ra đơn. Chỉ chuyển vào tài khoản đứng tên{" "}
+                    <strong className="text-foreground">
+                      {info.bankAccountName}
+                    </strong>
+                    ; không chuyển vào tài khoản cá nhân.
                   </p>
                   {info.mode !== "live" ? (
                     <p className="mt-2 text-xs leading-5 text-destructive">
@@ -185,21 +265,32 @@ export default async function OrderPage({
                       thật.
                     </p>
                   ) : null}
-                  <form action={refreshOrderPaymentAction} className="mt-5">
-                    <input name="id" type="hidden" value={order.id} />
-                    <Button type="submit" variant="secondary">
-                      Tôi đã chuyển khoản, kiểm tra
-                    </Button>
-                  </form>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    <form action={refreshOrderPaymentAction}>
+                      <input name="id" type="hidden" value={order.id} />
+                      <Button type="submit" variant="secondary">
+                        Tôi đã chuyển khoản, kiểm tra
+                      </Button>
+                    </form>
+                    {info.checkoutUrl ? (
+                      <Button asChild className="sm:hidden" variant="outline">
+                        <a
+                          href={info.checkoutUrl}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          <ExternalLink /> Mở app ngân hàng
+                        </a>
+                      </Button>
+                    ) : null}
+                  </div>
+                  <OrderPaymentAutoRefresh orderId={order.id} />
                 </div>
               </div>
-            ) : unpaid ? (
+            ) : paymentOutstanding ? (
               <p className="mt-6 text-sm leading-6 text-muted-foreground">
-                {seller.name} sẽ gửi hướng dẫn chuyển khoản qua số điện thoại
-                bạn đã ghi trong đơn
-                {seller.hotline ? ` (hotline ${seller.hotline})` : ""}. Chỉ
-                chuyển khoản vào tài khoản mang tên công ty, không chuyển vào
-                tài khoản cá nhân.
+                Chưa tạo được mã chuyển khoản cho đơn này. Vui lòng thử lại sau
+                hoặc liên hệ hỗ trợ; chưa chuyển tiền vào tài khoản cá nhân.
               </p>
             ) : null}
           </ProductSurface>

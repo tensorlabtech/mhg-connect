@@ -38,6 +38,7 @@ vi.mock("@/features/orders/order-service", () => {
 import {
   adminOrderAction,
   createOrderAction,
+  pollOrderPaymentAction,
   refreshOrderPaymentAction,
 } from "./order-actions";
 
@@ -125,6 +126,23 @@ describe("refreshOrderPaymentAction", () => {
       "NEXT_REDIRECT:/orders",
     );
     expect(mocks.getForUser).toHaveBeenCalledWith("user-1", id);
+    expect(mocks.sync).not.toHaveBeenCalled();
+  });
+
+  it("reports an unavailable lookup without changing ownership checks", async () => {
+    mocks.getForUser.mockResolvedValue({ id });
+    mocks.sync.mockResolvedValue({ state: "unavailable" });
+    await expect(refreshOrderPaymentAction(form({ id }))).rejects.toThrow(
+      `NEXT_REDIRECT:/orders/${id}?checked=unavailable`,
+    );
+    expect(mocks.sync).toHaveBeenCalledWith(id);
+  });
+
+  it("keeps background polling private to the order owner", async () => {
+    mocks.getForUser.mockResolvedValue(null);
+    await expect(pollOrderPaymentAction(id)).resolves.toEqual({
+      state: "not-found",
+    });
     expect(mocks.sync).not.toHaveBeenCalled();
   });
 });

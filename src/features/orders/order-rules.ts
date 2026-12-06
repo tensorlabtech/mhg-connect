@@ -55,6 +55,18 @@ export function depositDue(total: number, depositPercent: number) {
   return Math.ceil((total * depositPercent) / 100);
 }
 
+/** Số tiền cần chuyển ở lần hiện tại: tiền cọc trước, phần còn lại sau khi đã đủ cọc. */
+export function paymentDueNow(order: {
+  amountPaid: number;
+  depositPercent: number;
+  total: number | null;
+}) {
+  if (order.total === null) return 0;
+  const deposit = depositDue(order.total, order.depositPercent);
+  const target = order.amountPaid < deposit ? deposit : order.total;
+  return Math.max(0, target - order.amountPaid);
+}
+
 /**
  * Trạng thái thanh toán suy ra từ số tiền đã nhận. Chỉ áp dụng khi đơn còn ở bước thanh toán;
  * đơn đang in, đã giao hoặc đã huỷ thì giữ nguyên.
@@ -77,6 +89,23 @@ export function statusAfterPayment(order: {
     return "deposit-paid";
   }
   return "awaiting-payment";
+}
+
+/** Áp tổng tiền bên ngoài đã thấy theo kiểu idempotent: chỉ tăng, không cộng lặp và không giảm. */
+export function paymentUpdateFromReceivedTotal(
+  order: {
+    amountPaid: number;
+    depositPercent: number;
+    status: CardOrderStatus;
+    total: number | null;
+  },
+  receivedTotal: number,
+) {
+  const amountPaid = Math.max(order.amountPaid, receivedTotal);
+  return {
+    amountPaid,
+    status: statusAfterPayment({ ...order, amountPaid }),
+  };
 }
 
 /** Các bước admin được chuyển tay; thanh toán thì đi qua ghi nhận tiền, không sửa trạng thái trực tiếp. */
