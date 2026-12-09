@@ -63,7 +63,14 @@ const nextConfig: NextConfig = {
     },
   },
   async redirects() {
+    // Danh Thiết đã chuyển sang danhthiet.locla.vn (06/12/2026): mọi đường dẫn cũ, kể cả mã QR đã in
+    // (mhg-connect.vercel.app/q/<mã>), chuyển sang đúng đường dẫn đó ở địa chỉ mới.
     return [
+      {
+        source: "/:path*",
+        destination: "https://danhthiet.locla.vn/:path*",
+        permanent: false,
+      },
       {
         source: "/_dev/desisn-system",
         destination: "/_dev/design-system",
